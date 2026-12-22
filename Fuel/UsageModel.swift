@@ -12,6 +12,9 @@ struct UsageWindow: Equatable {
     }
 
     var isAlmostOut: Bool { percent >= 90 }
+
+    /// After the reset time the old percentage is no longer true, and the new one is unknown.
+    func hasReset(at now: Date) -> Bool { resetsAt <= now }
 }
 
 /// Everything the views know. Any part can be missing.

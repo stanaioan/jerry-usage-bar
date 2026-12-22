@@ -4,19 +4,26 @@ import SwiftUI
 /// when the percentage is turned off in the settings.
 struct MenuBarLabel: View {
     let session: UsageWindow?
+    let now: Date
     let showsPercentage: Bool
 
     var body: some View {
         Group {
             if showsPercentage {
                 // No color is set, so macOS uses the standard menu bar color.
-                Text(session.map { "\($0.percent)%" } ?? "–")
+                Text(UsageText.menuBar(session: session, now: now))
             } else {
                 Image(nsImage: Self.winkingJerry)
             }
         }
         // All in the label: the menu bar does not pass on a separate value.
-        .accessibilityLabel(session.map { "Fuel, session \($0.percent)% used" } ?? "Fuel, no session data")
+        .accessibilityLabel(spokenText)
+    }
+
+    private var spokenText: String {
+        guard let session else { return "Fuel, no session data" }
+        if session.hasReset(at: now) { return "Fuel, session reset, waiting for new data" }
+        return "Fuel, session \(session.percent)% used"
     }
 
     /// The menu bar only accepts text and images, so Jerry is turned into a picture once.

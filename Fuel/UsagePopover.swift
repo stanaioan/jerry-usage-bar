@@ -3,13 +3,11 @@ import SwiftUI
 /// The panel that opens from the menu bar.
 struct UsagePopover: View {
     let usage: UsageSnapshot
+    let now: Date
     @State var showsSettings = false
 
     var body: some View {
-        // Redraws every 30 seconds so "2h 15m" and "2 min ago" stay true.
-        TimelineView(.periodic(from: .now, by: 30)) { _ in
-            content(now: .now)
-        }
+        content
         .frame(width: 400)
         .contentShape(Rectangle())
         .onTapGesture { showSettings(false) } // a click next to the card closes it
@@ -35,7 +33,7 @@ struct UsagePopover: View {
         withAnimation(.snappy(duration: 0.25)) { showsSettings = show }
     }
 
-    private func content(now: Date) -> some View {
+    private var content: some View {
         VStack(alignment: .leading, spacing: 12) {
             if usage.hasNoData {
                 Text("Send a message in Claude Code to get started")
@@ -51,13 +49,13 @@ struct UsagePopover: View {
                 .fill(Theme.track)
                 .frame(height: 1)
 
-            footer(now: now)
+            footer
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
     }
 
-    private func footer(now: Date) -> some View {
+    private var footer: some View {
         HStack {
             if let updatedAt = usage.updatedAt {
                 Text(UsageText.updated(at: updatedAt, now: now))
@@ -92,6 +90,9 @@ private struct UsageSection: View {
     let window: UsageWindow?
     let now: Date
 
+    /// False after the reset time, until new data arrives.
+    private var isKnown: Bool { window?.hasReset(at: now) == false }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -104,13 +105,13 @@ private struct UsageSection: View {
                         .clearOfStars()
                         .foregroundStyle(Theme.secondaryText)
                     Spacer()
-                    if window.isAlmostOut {
+                    if isKnown, window.isAlmostOut {
                         Text("Almost out")
                             .fontWeight(.semibold)
                             .clearOfStars()
                             .foregroundStyle(Theme.almostOut)
                     }
-                    Text("\(window.percent)% used")
+                    Text(isKnown ? "\(window.percent)% used" : "–")
                         .clearOfStars()
                 } else {
                     Spacer()
@@ -122,7 +123,8 @@ private struct UsageSection: View {
             .font(.system(size: 12))
             .monospacedDigit()
 
-            if let window {
+            // No bar without a known number: an empty one would look like 0%.
+            if let window, isKnown {
                 UsageBar(title: title, window: window)
             }
         }

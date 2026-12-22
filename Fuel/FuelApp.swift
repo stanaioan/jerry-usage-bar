@@ -9,24 +9,42 @@ import SwiftUI
 
 @main
 struct FuelApp: App {
-    // Step 3 will fill this with real data. Until then only Debug builds show numbers.
+    @State private var store: UsageStore
+    @AppStorage(SettingsKey.showsPercentage) private var showsPercentage = true
     #if DEBUG
-    @State private var usage = FakeState.normal.makeUsage()
-    #else
-    @State private var usage = UsageSnapshot()
+    @State private var fake: FakeState?
     #endif
 
-    @AppStorage(SettingsKey.showsPercentage) private var showsPercentage = true
+    init() {
+        let store = UsageStore(folder: UsageReader.realFolder)
+        store.start()
+        _store = State(initialValue: store)
+    }
+
+    /// The live numbers. Debug builds can show a fake state instead.
+    private var usage: UsageSnapshot {
+        #if DEBUG
+        fake?.makeUsage(now: store.now) ?? store.usage
+        #else
+        store.usage
+        #endif
+    }
 
     var body: some Scene {
         MenuBarExtra {
-            #if DEBUG
-            DebugPopover(usage: $usage)
-            #else
-            UsagePopover(usage: usage)
-            #endif
+            Group {
+                #if DEBUG
+                DebugPopover(usage: usage, now: store.now, fake: $fake)
+                #else
+                UsagePopover(usage: usage, now: store.now)
+                #endif
+            }
+            // Fresh times every time the popover opens.
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+                store.refresh()
+            }
         } label: {
-            MenuBarLabel(session: usage.session, showsPercentage: showsPercentage)
+            MenuBarLabel(session: usage.session, now: store.now, showsPercentage: showsPercentage)
         }
         .menuBarExtraStyle(.window)
     }

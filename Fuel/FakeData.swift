@@ -10,7 +10,7 @@ enum FakeState: String, CaseIterable, Identifiable {
 
     var id: Self { self }
 
-    func makeUsage(now: Date = .now) -> UsageSnapshot {
+    func makeUsage(now: Date) -> UsageSnapshot {
         let minute: TimeInterval = 60, hour = 60 * minute, day = 24 * hour
         let updated = now - 2 * minute
         let sessionReset = now + 2 * hour + 15 * minute
@@ -37,17 +37,20 @@ enum FakeState: String, CaseIterable, Identifiable {
     }
 }
 
-/// The normal popover with a small picker in the footer to switch fake states.
+/// The normal popover with a small picker in the footer: live data or a fake state.
 struct DebugPopover: View {
-    @Binding var usage: UsageSnapshot
-    @State var state: FakeState = .normal
+    let usage: UsageSnapshot
+    let now: Date
+    /// Nil means live data.
+    @Binding var fake: FakeState?
 
     var body: some View {
-        UsagePopover(usage: usage)
+        UsagePopover(usage: usage, now: now)
             // On top of the footer's empty middle, so the size is the same as in Release.
             .overlay(alignment: .bottomTrailing) {
-                Picker("Fake data", selection: $state) {
-                    ForEach(FakeState.allCases) { Text($0.rawValue).tag($0) }
+                Picker("Data", selection: $fake) {
+                    Text("Live").tag(FakeState?.none)
+                    ForEach(FakeState.allCases) { Text($0.rawValue).tag(Optional($0)) }
                 }
                 .labelsHidden()
                 .controlSize(.small)
@@ -59,7 +62,6 @@ struct DebugPopover: View {
                 .padding(.trailing, 108) // left of Quit and the mascot
                 .environment(\.colorScheme, .dark)
             }
-            .onChange(of: state) { usage = state.makeUsage() }
     }
 }
 #endif

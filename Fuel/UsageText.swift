@@ -1,11 +1,19 @@
 import Foundation
 
-/// Turns dates into the short sentences shown in the popover.
+/// Turns numbers and dates into the short texts that Fuel shows.
 enum UsageText {
+    static let waitingForNewData = "Reset, waiting for new data"
+
+    /// "49%", or "–" when the percentage is not known.
+    static func menuBar(session: UsageWindow?, now: Date) -> String {
+        guard let session, !session.hasReset(at: now) else { return "–" }
+        return "\(session.percent)%"
+    }
+
     /// "Resets in 2h 15m", or "Resets in 3d 4h" when more than 24 hours are left.
     static func resets(at date: Date, now: Date) -> String {
         let secondsLeft = date.timeIntervalSince(now)
-        guard secondsLeft > 0 else { return "Already reset" }
+        guard secondsLeft > 0 else { return waitingForNewData }
 
         // Round up, so a limit never looks closer to its reset than it is.
         let minutes = Int((secondsLeft / 60).rounded(.up))

@@ -11,12 +11,30 @@
     ],
   },
   "files": [
-    { "kind": "folder", "path": "Fuel", "target-membership": [ "Fuel" ] },
+    {
+      "kind": "folder",
+      "path": "Fuel",
+      "target-membership": [ "Fuel" ],
+      "membership-exceptions": [
+        {
+          "target": "FuelTests",
+          "inclusions": [
+            "FolderWatcher.swift",
+            "UsageModel.swift",
+            "UsageReader.swift",
+            "UsageStore.swift",
+            "UsageText.swift",
+          ],
+        },
+      ],
+    },
+    { "kind": "folder", "path": "FuelTests", "target-membership": [ "FuelTests" ] },
     {
       "kind": "group",
       "name": "Products",
       "children": [
         { "path": "<PRODUCTS>/Fuel.app", "id": "68DF90EA30D99F8F00257306", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/FuelTests.xctest", "id": "68DF90F530D99F8F00257306", "type": "wrapper.cfbundle", "index": false },
       ],
     },
   ],
@@ -34,6 +52,7 @@
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
+        "CODE_SIGN_ENTITLEMENTS": "Fuel/Fuel.entitlements",
         "CODE_SIGN_STYLE": "Automatic",
         "COMBINE_HIDPI_IMAGES": "YES",
         "CURRENT_PROJECT_VERSION": "1",
@@ -57,6 +76,31 @@
         "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
         "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
         "SWIFT_EMIT_LOC_STRINGS": "YES",
+        "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
+        "SWIFT_VERSION": "6.0",
+      },
+    },
+    {
+      "name": "FuelTests",
+      "id": "68DF90F430D99F8F00257306",
+      "product": "Products/FuelTests.xctest",
+      "product-type": "bundle.unit-test",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "CODE_SIGN_STYLE": "Automatic",
+        "CURRENT_PROJECT_VERSION": "1",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "MARKETING_VERSION": "1.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": "com.stana.FuelTests",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "STRING_CATALOG_GENERATE_SYMBOLS": "NO",
+        "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
+        "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
+        "SWIFT_EMIT_LOC_STRINGS": "NO",
         "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
         "SWIFT_VERSION": "6.0",
       },
