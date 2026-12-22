@@ -1,0 +1,35 @@
+import Foundation
+
+/// Turns dates into the short sentences shown in the popover.
+enum UsageText {
+    /// "Resets in 2h 15m", or "Resets in 3d 4h" when more than 24 hours are left.
+    static func resets(at date: Date, now: Date) -> String {
+        let secondsLeft = date.timeIntervalSince(now)
+        guard secondsLeft > 0 else { return "Already reset" }
+
+        // Round up, so a limit never looks closer to its reset than it is.
+        let minutes = Int((secondsLeft / 60).rounded(.up))
+        if minutes > 24 * 60 {
+            return "Resets in " + join(minutes / (24 * 60), "d", minutes / 60 % 24, "h")
+        }
+        return "Resets in " + join(minutes / 60, "h", minutes % 60, "m")
+    }
+
+    /// "Updated 2 min ago"
+    static func updated(at date: Date, now: Date) -> String {
+        let minutes = Int(now.timeIntervalSince(date) / 60)
+        switch minutes {
+        case ..<1: return "Updated just now"
+        case ..<60: return "Updated \(minutes) min ago"
+        case ..<(24 * 60): return "Updated \(minutes / 60)h ago"
+        default: return "Updated \(minutes / (24 * 60))d ago"
+        }
+    }
+
+    /// Leaves out a part that is zero: "45m", "2h", "2h 15m".
+    private static func join(_ big: Int, _ bigUnit: String, _ small: Int, _ smallUnit: String) -> String {
+        if big == 0 { return "\(small)\(smallUnit)" }
+        if small == 0 { return "\(big)\(bigUnit)" }
+        return "\(big)\(bigUnit) \(small)\(smallUnit)"
+    }
+}
