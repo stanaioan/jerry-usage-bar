@@ -6,3 +6,5 @@ DerivedData/
 CLAUDE.local.md
 .claude/settings.local.json
 dist/
+CLAUDE.md
+.claude/
