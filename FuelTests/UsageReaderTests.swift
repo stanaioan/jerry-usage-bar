@@ -64,9 +64,9 @@ struct UsageReaderTests {
         #expect(usage.session?.percent == shown)
     }
 
-    @Test func realFolderIsNotTheContainer() {
-        let path = UsageReader.realFolder.path
-        #expect(path.hasSuffix("/Library/Application Support/Fuel"))
+    @Test func realHomeIsNotTheContainer() {
+        let path = UsageReader.realHome.path
+        #expect(path.hasPrefix("/Users/"))
         #expect(!path.contains("/Containers/"))
     }
 }

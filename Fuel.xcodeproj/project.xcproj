@@ -14,12 +14,17 @@
     {
       "kind": "folder",
       "path": "Fuel",
-      "target-membership": [ "Fuel" ],
+      "target-membership": [
+        "Fuel",
+      ],
       "membership-exceptions": [
         {
           "target": "FuelTests",
           "inclusions": [
+            "ClaudeSettings.swift",
             "FolderWatcher.swift",
+            "SetupModel.swift",
+            "StatusLineInstaller.swift",
             "UsageModel.swift",
             "UsageReader.swift",
             "UsageStore.swift",
@@ -29,6 +34,7 @@
       ],
     },
     { "kind": "folder", "path": "FuelTests", "target-membership": [ "FuelTests" ] },
+    { "kind": "folder", "path": "Scripts", "target-membership": [ "Fuel" ] },
     {
       "kind": "group",
       "name": "Products",
@@ -60,7 +66,6 @@
         "ENABLE_APP_SANDBOX": "YES",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "ENABLE_PREVIEWS": "YES",
-        "ENABLE_USER_SELECTED_FILES": "readonly",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_KEY_LSUIElement": "YES",
         "INFOPLIST_KEY_NSHumanReadableCopyright": "",
@@ -79,8 +84,7 @@
         "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
         "SWIFT_VERSION": "6.0",
       },
-    },
-    {
+    }, {
       "name": "FuelTests",
       "id": "68DF90F430D99F8F00257306",
       "product": "Products/FuelTests.xctest",

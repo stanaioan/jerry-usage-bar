@@ -4,6 +4,8 @@ import SwiftUI
 struct UsagePopover: View {
     let usage: UsageSnapshot
     let now: Date
+    /// Nil for fake data, where there is nothing to set up.
+    var setup: SetupModel?
     @State var showsSettings = false
 
     var body: some View {
@@ -13,7 +15,7 @@ struct UsagePopover: View {
         .onTapGesture { showSettings(false) } // a click next to the card closes it
         .overlay(alignment: .bottomTrailing) {
             if showsSettings {
-                SettingsCard()
+                SettingsCard(uninstall: setup?.canUninstall == true ? { askToUninstall() } : nil)
                     .padding(.trailing, 16)
                     .padding(.bottom, 45) // just above Jerry
                     .transition(.scale(scale: 0.6, anchor: .bottomTrailing).combined(with: .opacity))
@@ -22,6 +24,7 @@ struct UsagePopover: View {
         // The popover is only hidden when it closes, so put the card away for next time.
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
             showsSettings = false
+            if setup?.isWorking == false { setup?.cancel() }
         }
         .background(StarrySky())
         .foregroundStyle(Theme.text)
@@ -33,16 +36,19 @@ struct UsagePopover: View {
         withAnimation(.snappy(duration: 0.25)) { showsSettings = show }
     }
 
+    private func askToUninstall() {
+        showSettings(false)
+        setup?.ask(.uninstall)
+    }
+
     private var content: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if usage.hasNoData {
-                Text("Send a message in Claude Code to get started")
-                    .clearOfStars()
-                    .font(.system(size: 12))
-                    .fixedSize(horizontal: false, vertical: true)
+            if let setup, let action = setup.question {
+                SetupConfirmation(setup: setup, action: action)
             } else {
-                UsageSection(title: "Current session", window: usage.session, now: now)
-                UsageSection(title: "Current week", window: usage.week, now: now)
+                limits
+                if let setup, setup.status == .updateAvailable { UpdatePrompt(setup: setup) }
+                if let problem = setup?.problem ?? setup?.blocker { ProblemText(problem: problem) }
             }
 
             Rectangle()
@@ -55,6 +61,22 @@ struct UsagePopover: View {
         .padding(.vertical, 14)
     }
 
+    @ViewBuilder private var limits: some View {
+        if let setup, setup.needsInstall {
+            InstallPrompt(setup: setup)
+        } else if usage.hasNoData, setup?.blocker != nil {
+            EmptyView() // the explanation below says it all
+        } else if usage.hasNoData {
+            Text("Send a message in Claude Code to get started")
+                .clearOfStars()
+                .font(.system(size: 12))
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            UsageSection(title: "Current session", window: usage.session, now: now)
+            UsageSection(title: "Current week", window: usage.week, now: now)
+        }
+    }
+
     private var footer: some View {
         HStack {
             if let updatedAt = usage.updatedAt {
@@ -65,22 +87,10 @@ struct UsagePopover: View {
             }
             Spacer()
             Button("Quit") { NSApplication.shared.terminate(nil) }
-                .buttonStyle(QuietButtonStyle())
+                .buttonStyle(FuelButtonStyle())
                 .keyboardShortcut("q")
             JerryButton { showSettings(!showsSettings) }
         }
-    }
-}
-
-/// A small dark grey button that fits the popover's colors.
-private struct QuietButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 12, weight: .medium))
-            .padding(.horizontal, 12)
-            .padding(.vertical, 5)
-            .background(Theme.track, in: RoundedRectangle(cornerRadius: 6))
-            .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
 

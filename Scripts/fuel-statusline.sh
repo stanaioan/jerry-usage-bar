@@ -3,34 +3,49 @@
 # session JSON on stdin. When the JSON has rate_limits, it is saved unchanged
 # for the Fuel app to read. Uses no network and no credentials.
 #
-# It must never break the status line: it always prints one line and exits 0.
+# If there was another status line before Fuel, the app saved its command. That
+# command then gets the same JSON, and its output is shown instead of "⛽ Fuel".
+#
+# Raise this number with every change, so the app updates older copies:
+# fuel-statusline-version: 2
 
-PATH=/usr/bin:/bin
 dir="${HOME}/Library/Application Support/Fuel"
-tmp=
+newline='
+'
 
-# Never leave a temp file behind, even if Claude Code stops us midway.
-trap '[ -z "$tmp" ] || rm -f "$tmp"' EXIT
-trap 'exit 0' HUP INT TERM
+# Keep all of stdin. The extra x protects line breaks at the end.
+input=$(/bin/cat; printf x)
+input=${input%x}
 
-save_usage() {
-    [ -n "$HOME" ] || return 1
-    umask 077 # new files and folders are private to this user
-    mkdir -p "$dir" || return 1
-
-    # Same folder as usage.json, so the final mv is an atomic rename.
-    # A file (not a variable) keeps the JSON byte for byte.
-    tmp=$(mktemp "$dir/.usage.json.XXXXXX") || return 1
-    cat >"$tmp" || return 1
+# In a subshell ( ), so nothing in here affects the other status line below.
+save_usage() (
+    [ -n "$HOME" ] || exit 1
 
     # No rate_limits yet: keep the usage.json we already have.
-    grep -q '"rate_limits"[[:space:]]*:[[:space:]]*{' "$tmp" || return 0
+    printf '%s' "$input" | /usr/bin/grep -q '"rate_limits"[[:space:]]*:[[:space:]]*{' || exit 0
 
-    chmod 600 "$tmp" && mv -f "$tmp" "$dir/usage.json"
-}
+    umask 077 # new files and folders are private to this user
+    tmp=
+    trap '[ -z "$tmp" ] || /bin/rm -f "$tmp"' EXIT
+    trap 'exit 1' HUP INT TERM
+    /bin/mkdir -p "$dir" || exit 1
 
+    # Same folder as usage.json, so the final mv is an atomic rename.
+    tmp=$(/usr/bin/mktemp "$dir/.usage.json.XXXXXX") || exit 1
+    printf '%s' "$input" >"$tmp" && /bin/chmod 600 "$tmp" && /bin/mv -f "$tmp" "$dir/usage.json"
+)
 save_usage 2>/dev/null
-cat >/dev/null 2>&1 # if saving failed early, still read the rest of stdin
+
+# FUEL_STATUSLINE prevents a loop, in case that command runs this script again.
+original=$(/bin/cat "$dir/original-statusline-command" 2>/dev/null)
+if [ -n "$original" ] && [ -z "${FUEL_STATUSLINE:-}" ]; then
+    export FUEL_STATUSLINE=1
+    input=${input%"$newline"}
+    # exec: the command takes this script's place, so Claude Code can stop it as before.
+    exec /bin/sh -c "$original" <<EOT
+$input
+EOT
+fi
 
 printf '%s\n' '⛽ Fuel'
 exit 0

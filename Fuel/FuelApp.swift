@@ -10,23 +10,35 @@ import SwiftUI
 @main
 struct FuelApp: App {
     @State private var store: UsageStore
+    @State private var setup: SetupModel
     @AppStorage(SettingsKey.showsPercentage) private var showsPercentage = true
     #if DEBUG
     @State private var fake: FakeState?
     #endif
 
     init() {
-        let store = UsageStore(folder: UsageReader.realFolder)
+        let script = Bundle.main.url(forResource: "fuel-statusline", withExtension: "sh")
+        let installer = StatusLineInstaller(
+            home: UsageReader.realHome,
+            bundledScript: script.flatMap { try? Data(contentsOf: $0) } ?? Data())
+        let setup = SetupModel(installer: installer)
+        Task { await setup.start() }
+        _setup = State(initialValue: setup)
+
+        let store = UsageStore(folder: installer.folder)
         store.start()
         _store = State(initialValue: store)
     }
 
+    /// Without the status line there are no new numbers, so old ones are not shown.
+    private var liveUsage: UsageSnapshot { setup.needsInstall ? UsageSnapshot() : store.usage }
+
     /// The live numbers. Debug builds can show a fake state instead.
     private var usage: UsageSnapshot {
         #if DEBUG
-        fake?.makeUsage(now: store.now) ?? store.usage
+        fake?.makeUsage(now: store.now) ?? liveUsage
         #else
-        store.usage
+        liveUsage
         #endif
     }
 
@@ -34,14 +46,15 @@ struct FuelApp: App {
         MenuBarExtra {
             Group {
                 #if DEBUG
-                DebugPopover(usage: usage, now: store.now, fake: $fake)
+                DebugPopover(usage: usage, now: store.now, setup: setup, fake: $fake)
                 #else
-                UsagePopover(usage: usage, now: store.now)
+                UsagePopover(usage: usage, now: store.now, setup: setup)
                 #endif
             }
-            // Fresh times every time the popover opens.
+            // A fresh look at everything when the popover opens.
             .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
                 store.refresh()
+                setup.refresh()
             }
         } label: {
             MenuBarLabel(session: usage.session, now: store.now, showsPercentage: showsPercentage)

@@ -41,11 +41,12 @@ enum FakeState: String, CaseIterable, Identifiable {
 struct DebugPopover: View {
     let usage: UsageSnapshot
     let now: Date
+    let setup: SetupModel
     /// Nil means live data.
     @Binding var fake: FakeState?
 
     var body: some View {
-        UsagePopover(usage: usage, now: now)
+        UsagePopover(usage: usage, now: now, setup: fake == nil ? setup : nil)
             // On top of the footer's empty middle, so the size is the same as in Release.
             .overlay(alignment: .bottomTrailing) {
                 Picker("Data", selection: $fake) {

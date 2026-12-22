@@ -5,12 +5,15 @@ import Foundation
 enum UsageReader {
     static let fileName = "usage.json"
 
-    /// ~/Library/Application Support/Fuel in the real home folder. Inside the
-    /// sandbox the usual lookups give the app's own container, so ask the system.
-    static var realFolder: URL {
+    /// The real home folder. Inside the sandbox the usual lookups give the app's
+    /// own container, so ask the system.
+    static var realHome: URL {
+        #if DEBUG
+        // For trying out the installer on a temporary folder.
+        if let test = ProcessInfo.processInfo.environment["FUEL_TEST_HOME"] { return URL(fileURLWithPath: test) }
+        #endif
         let home = getpwuid(getuid()).flatMap { $0.pointee.pw_dir }.map { String(cString: $0) }
         return URL(fileURLWithPath: home ?? NSHomeDirectory())
-            .appendingPathComponent("Library/Application Support/Fuel", isDirectory: true)
     }
 
     /// Nil when the file is missing, empty, broken or has no limits.
