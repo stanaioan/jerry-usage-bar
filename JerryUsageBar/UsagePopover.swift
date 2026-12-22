@@ -6,10 +6,15 @@ struct UsagePopover: View {
     let now: Date
     /// Nil for fake data, where there is nothing to set up.
     var setup: SetupModel?
+    /// Nil lets the usage decide. Debug builds can choose one.
+    var mood: Mood?
     @State var showsSettings = false
 
     var body: some View {
-        content
+        VStack(spacing: 0) {
+            SceneStrip(mood: mood ?? Mood(usage: usage, now: now))
+            content
+        }
         .frame(width: 400)
         .contentShape(Rectangle())
         .onTapGesture { showSettings(false) } // a click next to the card closes it

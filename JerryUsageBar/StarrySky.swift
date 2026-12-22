@@ -49,8 +49,8 @@ extension View {
     }
 }
 
-/// Gives the same "random" numbers every time, so the sky never changes.
-private struct SeededRandom: RandomNumberGenerator {
+/// Gives the same "random" numbers every time, so the sky and the landscape never change.
+struct SeededRandom: RandomNumberGenerator {
     var state: UInt64
 
     mutating func next() -> UInt64 {

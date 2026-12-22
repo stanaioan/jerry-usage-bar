@@ -37,23 +37,33 @@ enum FakeState: String, CaseIterable, Identifiable {
     }
 }
 
-/// The normal popover with a small picker in the footer: live data or a fake state.
+/// The normal popover with a small menu in the footer: live data or a fake state, and any mood.
 struct DebugPopover: View {
     let usage: UsageSnapshot
     let now: Date
     let setup: SetupModel
     /// Nil means live data.
     @Binding var fake: FakeState?
+    /// Nil lets the usage decide.
+    @State private var mood: Mood?
 
     var body: some View {
-        UsagePopover(usage: usage, now: now, setup: fake == nil ? setup : nil)
+        UsagePopover(usage: usage, now: now, setup: fake == nil ? setup : nil, mood: mood)
             // On top of the footer's empty middle, so the size is the same as in Release.
             .overlay(alignment: .bottomTrailing) {
-                Picker("Data", selection: $fake) {
-                    Text("Live").tag(FakeState?.none)
-                    ForEach(FakeState.allCases) { Text($0.rawValue).tag(Optional($0)) }
+                Menu {
+                    Picker("Data", selection: $fake) {
+                        Text("Live").tag(FakeState?.none)
+                        ForEach(FakeState.allCases) { Text($0.rawValue).tag(Optional($0)) }
+                    }
+                    Picker("Mood", selection: $mood) {
+                        Text("Automatic").tag(Mood?.none)
+                        ForEach(Mood.allCases) { Text($0.rawValue).tag(Optional($0)) }
+                    }
+                } label: {
+                    Text((fake?.rawValue ?? "Live") + (mood.map { " · \($0.rawValue)" } ?? ""))
                 }
-                .labelsHidden()
+                .pickerStyle(.inline)
                 .controlSize(.small)
                 .font(.system(size: 11))
                 .foregroundStyle(Theme.secondaryText)

@@ -23,8 +23,12 @@
           "inclusions": [
             "ClaudeSettings.swift",
             "FolderWatcher.swift",
+            "Scenes/Kit/JerryFrames.swift",
+            "Scenes/Kit/PixelGrid.swift",
+            "Scenes/Mood.swift",
             "SetupModel.swift",
             "StatusLineInstaller.swift",
+            "Theme.swift",
             "UsageModel.swift",
             "UsageReader.swift",
             "UsageStore.swift",
