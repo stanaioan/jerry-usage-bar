@@ -12,3 +12,9 @@ Never run `git` or `gh` commands in this project, not even read-only ones such a
 - Never use the GitHub connector or its tools either.
 - If a task seems to need git, stop and tell the user which command to run.
 - `.claude/settings.json` also denies these commands. Do not work around or remove that.
+
+## Hard rule: no AI attribution
+
+Never mention an AI as author or helper anywhere: not in code, comments, documents,
+release notes, commit messages or pull requests. No "Generated with" and no
+"Co-Authored-By" lines.
