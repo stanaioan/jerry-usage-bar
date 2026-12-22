@@ -6,7 +6,7 @@ enum SettingsKey {
 
 /// The mini settings menu that opens above Jerry.
 struct SettingsCard: View {
-    /// Nil when there is nothing of Fuel's to uninstall.
+    /// Nil when there is nothing of JerryUsageBar's to uninstall.
     var uninstall: (() -> Void)?
 
     // Saved by macOS, so the choice is still there after a restart.
@@ -26,7 +26,7 @@ struct SettingsCard: View {
                 Button("Uninstall…", action: uninstall)
                     .buttonStyle(.plain)
                     .foregroundStyle(Theme.secondaryText)
-                    .help("Remove Fuel's status line from Claude Code")
+                    .help("Remove JerryUsageBar's status line from Claude Code")
             }
         }
         .font(.system(size: 12))

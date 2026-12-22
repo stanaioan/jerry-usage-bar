@@ -1,6 +1,6 @@
 import Foundation
 
-/// Turns numbers and dates into the short texts that Fuel shows.
+/// Turns numbers and dates into the short texts that JerryUsageBar shows.
 enum UsageText {
     static let waitingForNewData = "Reset, waiting for new data"
 

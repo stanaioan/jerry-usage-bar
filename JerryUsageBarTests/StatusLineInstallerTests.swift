@@ -28,7 +28,7 @@ struct StatusLineInstallerTests {
         #expect(home.mode(home.installer.folder) == 0o700)
         #expect(home.leftovers.isEmpty)
 
-        #expect(try home.runStatusLine(json) == "⛽ Fuel\n")
+        #expect(try home.runStatusLine(json) == "⛽ Jerry\n")
         #expect(UsageReader.read(home.installer.folder.appendingPathComponent("usage.json"))?.session?.percent == 42)
     }
 
@@ -38,7 +38,7 @@ struct StatusLineInstallerTests {
         try home.installer.install()
         #expect(home.installer.status() == .installed)
         #expect(home.mode(home.installer.settingsFile) == 0o600)
-        #expect(try home.runStatusLine(json) == "⛽ Fuel\n")
+        #expect(try home.runStatusLine(json) == "⛽ Jerry\n")
         #expect(home.leftovers.isEmpty)
     }
 
@@ -119,7 +119,7 @@ struct StatusLineInstallerTests {
         let home = try TemporaryHome()
         try home.installer.install()
         try Data((StatusLineInstaller.command + "\n").utf8).write(to: home.installer.savedCommand)
-        #expect(try home.runStatusLine(json) == "⛽ Fuel\n")
+        #expect(try home.runStatusLine(json) == "⛽ Jerry\n")
     }
 
     // MARK: Checks after writing
@@ -178,7 +178,7 @@ struct StatusLineInstallerTests {
 
     @Test(arguments: [
         "echo mine",
-        #""$HOME/Library/Application Support/Fuel/bin/fuel-statusline.sh" | tr a-z A-Z"#,
+        #""$HOME/Library/Application Support/JerryUsageBar/bin/jerryusagebar-statusline.sh" | tr a-z A-Z"#,
     ])
     func entryThatIsNoLongerOursIsLeftAlone(command: String) throws {
         let home = try TemporaryHome()
@@ -211,7 +211,7 @@ struct StatusLineInstallerTests {
         #expect(home.installer.status() == .installed)
         #expect(home.command == StatusLineInstaller.command)
         #expect(try Data(contentsOf: home.installer.script) == TemporaryHome.newScript)
-        #expect(try home.runStatusLine(json) == "⛽ Fuel\n")
+        #expect(try home.runStatusLine(json) == "⛽ Jerry\n")
 
         try home.installer.uninstall()
         #expect(home.settings == TemporaryHome.sample)
@@ -251,7 +251,7 @@ struct StatusLineInstallerTests {
 
     @Test func newerScriptIsNotReplacedByAnOlderOne() throws {
         let home = try TemporaryHome()
-        try home.installByHand(script: Data("# fuel-statusline-version: 99\n".utf8), command: StatusLineInstaller.command)
+        try home.installByHand(script: Data("# jerryusagebar-statusline-version: 99\n".utf8), command: StatusLineInstaller.command)
         #expect(home.installer.status() == .installed)
     }
 

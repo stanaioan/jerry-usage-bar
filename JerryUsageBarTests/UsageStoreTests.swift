@@ -4,8 +4,8 @@ import Testing
 /// Runs the store on a temporary folder, never on the real one.
 @Suite(.serialized)
 final class UsageStoreTests {
-    private let root = FileManager.default.temporaryDirectory.appendingPathComponent("FuelTests-\(UUID().uuidString)")
-    private var folder: URL { root.appendingPathComponent("Fuel") }
+    private let root = FileManager.default.temporaryDirectory.appendingPathComponent("JerryUsageBarTests-\(UUID().uuidString)")
+    private var folder: URL { root.appendingPathComponent("JerryUsageBar") }
     private var file: URL { folder.appendingPathComponent("usage.json") }
 
     init() throws {

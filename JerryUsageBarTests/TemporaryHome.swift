@@ -9,10 +9,10 @@ final class TemporaryHome {
 
     static let newScript = try! Data(contentsOf: URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent()
-        .appendingPathComponent("Scripts/fuel-statusline.sh"))
-    static let oldScript = Data("#!/bin/sh\ncat >/dev/null\nprintf '%s\\n' '⛽ Fuel'\n".utf8)
+        .appendingPathComponent("Scripts/jerryusagebar-statusline.sh"))
+    static let oldScript = Data("#!/bin/sh\ncat >/dev/null\nprintf '%s\\n' '⛽ Jerry'\n".utf8)
 
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent("FuelTests home \(UUID().uuidString)")
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("JerryUsageBarTests home \(UUID().uuidString)")
     var installer: StatusLineInstaller
 
     init(settings: String? = sample, claudeFolder: Bool = true) throws {

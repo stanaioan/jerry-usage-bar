@@ -1,18 +1,18 @@
 import SwiftUI
 
-/// Shown instead of the limits until Fuel is connected to Claude Code.
+/// Shown instead of the limits until JerryUsageBar is connected to Claude Code.
 struct InstallPrompt: View {
     let setup: SetupModel
 
     var body: some View {
         HStack(spacing: 12) {
-            Text("Connect Fuel to Claude Code to see your limits here")
+            Text("Connect JerryUsageBar to Claude Code to see your limits here")
                 .clearOfStars()
                 .font(.system(size: 12))
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Button("Install") { setup.ask(.install) }
-                .buttonStyle(FuelButtonStyle(isMain: true))
+                .buttonStyle(PanelButtonStyle(isMain: true))
         }
     }
 }
@@ -28,7 +28,7 @@ struct UpdatePrompt: View {
                 .font(.system(size: 12))
             Spacer(minLength: 0)
             Button("Update") { setup.ask(.update) }
-                .buttonStyle(FuelButtonStyle(isMain: true))
+                .buttonStyle(PanelButtonStyle(isMain: true))
         }
     }
 }
@@ -69,9 +69,9 @@ struct SetupConfirmation: View {
             HStack(spacing: 8) {
                 Spacer()
                 Button("Cancel") { setup.cancel() }
-                    .buttonStyle(FuelButtonStyle())
+                    .buttonStyle(PanelButtonStyle())
                 Button(buttonTitle) { Task { await setup.confirm() } }
-                    .buttonStyle(FuelButtonStyle(isMain: true))
+                    .buttonStyle(PanelButtonStyle(isMain: true))
             }
             .disabled(setup.isWorking)
             .padding(.top, 2)
@@ -80,9 +80,9 @@ struct SetupConfirmation: View {
 
     private var title: String {
         switch action {
-        case .install: "Install Fuel's status line?"
-        case .update: "Update Fuel's status line?"
-        case .uninstall: "Uninstall Fuel's status line?"
+        case .install: "Install JerryUsageBar's status line?"
+        case .update: "Update JerryUsageBar's status line?"
+        case .uninstall: "Uninstall JerryUsageBar's status line?"
         }
     }
 
@@ -95,7 +95,7 @@ struct SetupConfirmation: View {
     }
 
     private var changes: [String] {
-        let backup = "Saves a private backup of that file in ~/Library/Application Support/Fuel."
+        let backup = "Saves a private backup of that file in ~/Library/Application Support/JerryUsageBar."
         switch action {
         case .install:
             switch setup.status {
@@ -104,7 +104,7 @@ struct SetupConfirmation: View {
             case .notInstalled(.otherStatusLine):
                 return [
                     "Changes the statusLine entry in ~/.claude/settings.json. Nothing else in that file changes.",
-                    "Your current status line keeps working: Fuel passes it the same data and shows its output.",
+                    "Your current status line keeps working: JerryUsageBar passes it the same data and shows its output.",
                     script, backup,
                 ]
             default:
@@ -112,26 +112,26 @@ struct SetupConfirmation: View {
             }
         case .update:
             return [
-                "Replaces Fuel's script in ~/Library/Application Support/Fuel with the newer one.",
-                "Changes Fuel's statusLine entry in ~/.claude/settings.json, so that macOS lets the new script run. Nothing else in that file changes.",
+                "Replaces JerryUsageBar's script in ~/Library/Application Support/JerryUsageBar with the newer one.",
+                "Changes JerryUsageBar's statusLine entry in ~/.claude/settings.json, so that macOS lets the new script run. Nothing else in that file changes.",
                 backup,
             ]
         case .uninstall:
             return [
                 setup.hasEarlierStatusLine
                     ? "Puts your earlier statusLine entry back in ~/.claude/settings.json."
-                    : "Removes Fuel's statusLine entry from ~/.claude/settings.json.",
+                    : "Removes JerryUsageBar's statusLine entry from ~/.claude/settings.json.",
                 "Keeps all other settings as they are now.",
-                "Fuel stops getting new numbers. Its script and the backup stay in ~/Library/Application Support/Fuel.",
+                "JerryUsageBar stops getting new numbers. Its script and the backup stay in ~/Library/Application Support/JerryUsageBar.",
             ]
         }
     }
 
-    private var script: String { "Puts a small script in ~/Library/Application Support/Fuel. Claude Code runs it to pass your limits to Fuel." }
+    private var script: String { "Puts a small script in ~/Library/Application Support/JerryUsageBar. Claude Code runs it to pass on your limits." }
 }
 
 /// A small button that fits the popover's colors: grey, or orange for the main one.
-struct FuelButtonStyle: ButtonStyle {
+struct PanelButtonStyle: ButtonStyle {
     var isMain = false
 
     @Environment(\.isEnabled) private var isEnabled

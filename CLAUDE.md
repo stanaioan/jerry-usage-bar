@@ -1,4 +1,7 @@
-# Fuel
+# JerryUsageBar
+
+A macOS menu bar app that shows Claude Code usage limits. It used to be called Fuel,
+and only the outer folder `~/Developer/Fuel` still has that name.
 
 ## Hard rule: no git, no gh
 

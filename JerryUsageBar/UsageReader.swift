@@ -10,7 +10,7 @@ enum UsageReader {
     static var realHome: URL {
         #if DEBUG
         // For trying out the installer on a temporary folder.
-        if let test = ProcessInfo.processInfo.environment["FUEL_TEST_HOME"] { return URL(fileURLWithPath: test) }
+        if let test = ProcessInfo.processInfo.environment["JERRY_TEST_HOME"] { return URL(fileURLWithPath: test) }
         #endif
         let home = getpwuid(getuid()).flatMap { $0.pointee.pw_dir }.map { String(cString: $0) }
         return URL(fileURLWithPath: home ?? NSHomeDirectory())

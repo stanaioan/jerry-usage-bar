@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Jerry, Fuel's own mascot: a small green fuel can with a face.
+/// Jerry, the app's own mascot: a small green fuel can with a face.
 /// Drawn in code on a 32 x 32 grid, so it is sharp at any size.
 struct Mascot: View {
     var size: CGFloat = 32

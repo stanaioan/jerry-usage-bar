@@ -21,9 +21,9 @@ struct MenuBarLabel: View {
     }
 
     private var spokenText: String {
-        guard let session else { return "Fuel, no session data" }
-        if session.hasReset(at: now) { return "Fuel, session reset, waiting for new data" }
-        return "Fuel, session \(session.percent)% used"
+        guard let session else { return "JerryUsageBar, no session data" }
+        if session.hasReset(at: now) { return "JerryUsageBar, session reset, waiting for new data" }
+        return "JerryUsageBar, session \(session.percent)% used"
     }
 
     /// The menu bar only accepts text and images, so Jerry is turned into a picture once.

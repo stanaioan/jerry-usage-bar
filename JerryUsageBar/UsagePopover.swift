@@ -87,7 +87,7 @@ struct UsagePopover: View {
             }
             Spacer()
             Button("Quit") { NSApplication.shared.terminate(nil) }
-                .buttonStyle(FuelButtonStyle())
+                .buttonStyle(PanelButtonStyle())
                 .keyboardShortcut("q")
             JerryButton { showSettings(!showsSettings) }
         }

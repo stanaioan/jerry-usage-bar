@@ -1,6 +1,6 @@
 import Foundation
 
-/// What Fuel found when it looked at Claude Code's settings.
+/// What JerryUsageBar found when it looked at Claude Code's settings.
 nonisolated enum SetupStatus: Equatable, Sendable {
     enum Before: Equatable, Sendable { case noFile, noStatusLine, otherStatusLine }
 
@@ -10,7 +10,7 @@ nonisolated enum SetupStatus: Equatable, Sendable {
     case scriptOutdated
     /// Installed by hand. The entry must change too before a new script can run.
     case updateAvailable
-    /// Someone built Fuel's script into their own command. It works, and Fuel leaves it alone.
+    /// Someone built JerryUsageBar's script into their own command. It works, so it is left alone.
     case customized
     case unavailable(SetupProblem)
 }
@@ -24,26 +24,26 @@ nonisolated enum SetupProblem: Error, Equatable, Sendable {
     var message: String {
         switch self {
         case .claudeFolderMissing: "The folder ~/.claude does not exist. Start Claude Code once, then try again."
-        case .notJSON: "~/.claude/settings.json is not valid JSON, so Fuel did not change it. Please fix the file first."
-        case .isLink: "~/.claude/settings.json is a link to another file, so Fuel did not change it."
-        case .notAFile: "~/.claude/settings.json is not a normal file, so Fuel did not change it."
-        case .cannotRead: "Fuel is not allowed to read ~/.claude/settings.json."
-        case .cannotWrite: "Fuel could not write ~/.claude/settings.json. Nothing in it was changed."
-        case .cannotWriteFolder: "Fuel could not write to its own folder. Your settings were not changed."
+        case .notJSON: "~/.claude/settings.json is not valid JSON, so JerryUsageBar did not change it. Please fix the file first."
+        case .isLink: "~/.claude/settings.json is a link to another file, so JerryUsageBar did not change it."
+        case .notAFile: "~/.claude/settings.json is not a normal file, so JerryUsageBar did not change it."
+        case .cannotRead: "JerryUsageBar is not allowed to read ~/.claude/settings.json."
+        case .cannotWrite: "JerryUsageBar could not write ~/.claude/settings.json. Nothing in it was changed."
+        case .cannotWriteFolder: "JerryUsageBar could not write to its own folder. Your settings were not changed."
         case .scriptDoesNotRun: "The status line script did not run on this Mac. Your settings were not changed."
-        case .changedMeanwhile: "The settings changed at the same moment, so Fuel changed nothing. Please try again."
-        case .restored: "Another setting did not come out the same, so Fuel put your old settings back."
-        case .restoreFailed: "Fuel could not put your old settings back. The backup is settings-backup.json in ~/Library/Application Support/Fuel."
-        case .notOurs: "The statusLine entry is no longer Fuel's, so Fuel left it alone."
-        case .savedEntryBroken: "Fuel's copy of your earlier status line is damaged, so Fuel changed nothing."
+        case .changedMeanwhile: "The settings changed at the same moment, so JerryUsageBar changed nothing. Please try again."
+        case .restored: "Another setting did not come out the same, so JerryUsageBar put your old settings back."
+        case .restoreFailed: "JerryUsageBar could not put your old settings back. The backup is settings-backup.json in ~/Library/Application Support/JerryUsageBar."
+        case .notOurs: "The statusLine entry is no longer JerryUsageBar's, so it was left alone."
+        case .savedEntryBroken: "JerryUsageBar's copy of your earlier status line is damaged, so nothing was changed."
         }
     }
 }
 
-/// Puts Fuel's script and statusLine entry in place, and takes the entry out again.
+/// Puts JerryUsageBar's script and statusLine entry in place, and takes the entry out again.
 nonisolated struct StatusLineInstaller: Sendable {
     /// How step 1 did it by hand. Direct, so macOS blocks it when a sandboxed app wrote the script.
-    static let manualCommand = #""$HOME/Library/Application Support/Fuel/bin/fuel-statusline.sh""#
+    static let manualCommand = #""$HOME/Library/Application Support/JerryUsageBar/bin/jerryusagebar-statusline.sh""#
     static let command = "/bin/sh " + manualCommand
 
     enum Moment: Sendable { case beforeWrite, afterWrite }
@@ -54,8 +54,8 @@ nonisolated struct StatusLineInstaller: Sendable {
     var atMoment: (@Sendable (Moment) -> Void)?
 
     var settingsFile: URL { home.appendingPathComponent(".claude/settings.json") }
-    var folder: URL { home.appendingPathComponent("Library/Application Support/Fuel", isDirectory: true) }
-    var script: URL { folder.appendingPathComponent("bin/fuel-statusline.sh") }
+    var folder: URL { home.appendingPathComponent("Library/Application Support/JerryUsageBar", isDirectory: true) }
+    var script: URL { folder.appendingPathComponent("bin/jerryusagebar-statusline.sh") }
     var backup: URL { folder.appendingPathComponent("settings-backup.json") }
     /// The earlier statusLine entry as it was, and its command for the script.
     var savedEntry: URL { folder.appendingPathComponent("original-statusline.json") }
@@ -86,7 +86,7 @@ nonisolated struct StatusLineInstaller: Sendable {
 
     private enum Style { case throughShell, direct }
 
-    /// Nil when the command is not exactly one of Fuel's own.
+    /// Nil when the command is not exactly one of JerryUsageBar's own.
     private func style(of command: String) -> Style? {
         var path = command.trimmingCharacters(in: .whitespacesAndNewlines)
         var style = Style.direct
@@ -94,7 +94,7 @@ nonisolated struct StatusLineInstaller: Sendable {
             path = String(path.dropFirst(shell.count)).trimmingCharacters(in: .whitespaces)
             style = .throughShell
         }
-        let ours = "/Library/Application Support/Fuel/bin/fuel-statusline.sh"
+        let ours = "/Library/Application Support/JerryUsageBar/bin/jerryusagebar-statusline.sh"
         let known = [
             "\"$HOME\(ours)\"", "\"${HOME}\(ours)\"", "\"\(home.path)\(ours)\"", "'\(home.path)\(ours)'",
             "~" + ours.replacingOccurrences(of: " ", with: "\\ "),
@@ -102,14 +102,14 @@ nonisolated struct StatusLineInstaller: Sendable {
         return known.contains(path) ? style : nil
     }
 
-    private func mentionsOurScript(_ command: String) -> Bool { command.contains("/Fuel/bin/fuel-statusline.sh") }
+    private func mentionsOurScript(_ command: String) -> Bool { command.contains("/JerryUsageBar/bin/jerryusagebar-statusline.sh") }
 
     /// 0 when there is no script, 1 for the first one, which had no number yet.
     private var installedVersion: Int { (try? Data(contentsOf: script)).map(Self.version(of:)) ?? 0 }
 
     static func version(of script: Data) -> Int {
         let text = String(decoding: script, as: UTF8.self)
-        guard let marker = text.range(of: "fuel-statusline-version: ") else { return 1 }
+        guard let marker = text.range(of: "jerryusagebar-statusline-version: ") else { return 1 }
         return Int(text[marker.upperBound...].prefix(while: \.isNumber)) ?? 1
     }
 
@@ -155,7 +155,7 @@ nonisolated struct StatusLineInstaller: Sendable {
         try? rememberEntry(nil)
     }
 
-    /// Writes only in Fuel's own folder. The new script must run before it replaces the old one.
+    /// Writes only in JerryUsageBar's own folder. The new script must run before it replaces the old one.
     func installScript() throws {
         let new = script.appendingPathExtension("new")
         do {
@@ -169,12 +169,12 @@ nonisolated struct StatusLineInstaller: Sendable {
         guard rename(new.path, script.path) == 0 else { throw SetupProblem.cannotWriteFolder }
     }
 
-    /// A test run with empty data: it must print Fuel's line and saves nothing.
+    /// A test run with empty data: it must print JerryUsageBar's line and saves nothing.
     private func runs(_ script: URL) -> Bool {
         let process = Process(), input = Pipe(), output = Pipe(), ended = DispatchSemaphore(value: 0)
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
         process.arguments = [script.path]
-        process.environment = ["HOME": home.path, "PATH": "/usr/bin:/bin", "FUEL_STATUSLINE": "1"]
+        process.environment = ["HOME": home.path, "PATH": "/usr/bin:/bin", "JERRY_STATUSLINE": "1"]
         process.standardInput = input
         process.standardOutput = output
         process.standardError = FileHandle.nullDevice
@@ -187,7 +187,7 @@ nonisolated struct StatusLineInstaller: Sendable {
             return false
         }
         let printed = (try? output.fileHandleForReading.readToEnd()) ?? Data()
-        return process.terminationStatus == 0 && printed == Data("⛽ Fuel\n".utf8)
+        return process.terminationStatus == 0 && printed == Data("⛽ Jerry\n".utf8)
     }
 
     private func rememberEntry(_ entry: Data?) throws {
@@ -227,7 +227,7 @@ nonisolated struct StatusLineInstaller: Sendable {
     }
 
     /// The sandbox allows no temporary file next to settings.json. So the new file is made
-    /// in Fuel's folder and then trades places with the old one, in a single step.
+    /// in JerryUsageBar's folder and then trades places with the old one, in a single step.
     private func replace(_ old: Loaded?, with data: Data) throws {
         // Check the new text before anything on disk changes.
         guard let new = ClaudeSettings(data),

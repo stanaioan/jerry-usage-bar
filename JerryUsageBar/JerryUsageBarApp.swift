@@ -1,6 +1,6 @@
 //
-//  FuelApp.swift
-//  Fuel
+//  JerryUsageBarApp.swift
+//  JerryUsageBar
 //
 //  Created by Stana ioan on 21/12/2026.
 //
@@ -8,7 +8,7 @@
 import SwiftUI
 
 @main
-struct FuelApp: App {
+struct JerryUsageBarApp: App {
     @State private var store: UsageStore
     @State private var setup: SetupModel
     @AppStorage(SettingsKey.showsPercentage) private var showsPercentage = true
@@ -17,7 +17,7 @@ struct FuelApp: App {
     #endif
 
     init() {
-        let script = Bundle.main.url(forResource: "fuel-statusline", withExtension: "sh")
+        let script = Bundle.main.url(forResource: "jerryusagebar-statusline", withExtension: "sh")
         let installer = StatusLineInstaller(
             home: UsageReader.realHome,
             bundledScript: script.flatMap { try? Data(contentsOf: $0) } ?? Data())

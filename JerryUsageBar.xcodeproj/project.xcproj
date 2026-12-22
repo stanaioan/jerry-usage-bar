@@ -13,13 +13,13 @@
   "files": [
     {
       "kind": "folder",
-      "path": "Fuel",
+      "path": "JerryUsageBar",
       "target-membership": [
-        "Fuel",
+        "JerryUsageBar",
       ],
       "membership-exceptions": [
         {
-          "target": "FuelTests",
+          "target": "JerryUsageBarTests",
           "inclusions": [
             "ClaudeSettings.swift",
             "FolderWatcher.swift",
@@ -33,22 +33,22 @@
         },
       ],
     },
-    { "kind": "folder", "path": "FuelTests", "target-membership": [ "FuelTests" ] },
-    { "kind": "folder", "path": "Scripts", "target-membership": [ "Fuel" ] },
+    { "kind": "folder", "path": "JerryUsageBarTests", "target-membership": [ "JerryUsageBarTests" ] },
+    { "kind": "folder", "path": "Scripts", "target-membership": [ "JerryUsageBar" ] },
     {
       "kind": "group",
       "name": "Products",
       "children": [
-        { "path": "<PRODUCTS>/Fuel.app", "id": "68DF90EA30D99F8F00257306", "type": "wrapper.application", "index": false },
-        { "path": "<PRODUCTS>/FuelTests.xctest", "id": "68DF90F530D99F8F00257306", "type": "wrapper.cfbundle", "index": false },
+        { "path": "<PRODUCTS>/JerryUsageBar.app", "id": "68DF90EA30D99F8F00257306", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/JerryUsageBarTests.xctest", "id": "68DF90F530D99F8F00257306", "type": "wrapper.cfbundle", "index": false },
       ],
     },
   ],
   "targets": [
     {
-      "name": "Fuel",
+      "name": "JerryUsageBar",
       "id": "68DF90E930D99F8F00257306",
-      "product": "Products/Fuel.app",
+      "product": "Products/JerryUsageBar.app",
       "product-type": "application",
       "build-phases": [
         "compile-sources",
@@ -58,7 +58,7 @@
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
-        "CODE_SIGN_ENTITLEMENTS": "Fuel/Fuel.entitlements",
+        "CODE_SIGN_ENTITLEMENTS": "JerryUsageBar/JerryUsageBar.entitlements",
         "CODE_SIGN_STYLE": "Automatic",
         "COMBINE_HIDPI_IMAGES": "YES",
         "CURRENT_PROJECT_VERSION": "1",
@@ -74,7 +74,7 @@
           "@executable_path/../Frameworks",
         ],
         "MARKETING_VERSION": "1.0",
-        "PRODUCT_BUNDLE_IDENTIFIER": "com.stana.Fuel",
+        "PRODUCT_BUNDLE_IDENTIFIER": "com.stana.JerryUsageBar",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "REGISTER_APP_GROUPS": "YES",
         "STRING_CATALOG_GENERATE_SYMBOLS": "YES",
@@ -85,9 +85,9 @@
         "SWIFT_VERSION": "6.0",
       },
     }, {
-      "name": "FuelTests",
+      "name": "JerryUsageBarTests",
       "id": "68DF90F430D99F8F00257306",
-      "product": "Products/FuelTests.xctest",
+      "product": "Products/JerryUsageBarTests.xctest",
       "product-type": "bundle.unit-test",
       "build-phases": [
         "compile-sources",
@@ -99,7 +99,7 @@
         "CURRENT_PROJECT_VERSION": "1",
         "GENERATE_INFOPLIST_FILE": "YES",
         "MARKETING_VERSION": "1.0",
-        "PRODUCT_BUNDLE_IDENTIFIER": "com.stana.FuelTests",
+        "PRODUCT_BUNDLE_IDENTIFIER": "com.stana.JerryUsageBarTests",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "STRING_CATALOG_GENERATE_SYMBOLS": "NO",
         "SWIFT_APPROACHABLE_CONCURRENCY": "YES",

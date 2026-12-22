@@ -1,15 +1,15 @@
 #!/bin/sh
-# Fuel "postman": Claude Code runs this as its statusLine command and sends
+# JerryUsageBar "postman": Claude Code runs this as its statusLine command and sends
 # session JSON on stdin. When the JSON has rate_limits, it is saved unchanged
-# for the Fuel app to read. Uses no network and no credentials.
+# for the JerryUsageBar app to read. Uses no network and no credentials.
 #
-# If there was another status line before Fuel, the app saved its command. That
-# command then gets the same JSON, and its output is shown instead of "⛽ Fuel".
+# If there was another status line before JerryUsageBar, the app saved its command. That
+# command then gets the same JSON, and its output is shown instead of "⛽ Jerry".
 #
 # Raise this number with every change, so the app updates older copies:
-# fuel-statusline-version: 2
+# jerryusagebar-statusline-version: 3
 
-dir="${HOME}/Library/Application Support/Fuel"
+dir="${HOME}/Library/Application Support/JerryUsageBar"
 newline='
 '
 
@@ -36,10 +36,10 @@ save_usage() (
 )
 save_usage 2>/dev/null
 
-# FUEL_STATUSLINE prevents a loop, in case that command runs this script again.
+# JERRY_STATUSLINE prevents a loop, in case that command runs this script again.
 original=$(/bin/cat "$dir/original-statusline-command" 2>/dev/null)
-if [ -n "$original" ] && [ -z "${FUEL_STATUSLINE:-}" ]; then
-    export FUEL_STATUSLINE=1
+if [ -n "$original" ] && [ -z "${JERRY_STATUSLINE:-}" ]; then
+    export JERRY_STATUSLINE=1
     input=${input%"$newline"}
     # exec: the command takes this script's place, so Claude Code can stop it as before.
     exec /bin/sh -c "$original" <<EOT
@@ -47,5 +47,5 @@ $input
 EOT
 fi
 
-printf '%s\n' '⛽ Fuel'
+printf '%s\n' '⛽ Jerry'
 exit 0
