@@ -36,6 +36,20 @@ nonisolated struct ClaudeSettings {
         return object?["command"] as? String
     }
 
+    /// Apple's reader takes the first of two equal keys and Claude Code the last one, so they would disagree.
+    var entryHasDoubledKey: Bool {
+        let keys = entry.flatMap { JSONLayout([UInt8]($0)) }?.members.map(\.key) ?? []
+        return Set(keys).count < keys.count
+    }
+
+    /// True when both have the same statusLine, even if it is formatted differently.
+    func hasSameEntry(as other: ClaudeSettings) -> Bool {
+        let values = [self, other].map {
+            $0.entry.flatMap { try? JSONSerialization.jsonObject(with: $0, options: .fragmentsAllowed) } as? NSObject
+        }
+        return values[0] == values[1]
+    }
+
     /// True when everything except statusLine is written exactly the same, in the same order.
     func hasSameOtherSettings(as other: ClaudeSettings) -> Bool { others == other.others }
 

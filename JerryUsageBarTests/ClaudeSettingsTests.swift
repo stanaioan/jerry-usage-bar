@@ -76,4 +76,13 @@ struct ClaudeSettingsTests {
         }
         #expect(one.hasSameOtherSettings(as: try settings(#"{"a": 1, "statusLine": {}, "b": 2}"#)))
     }
+
+    @Test func sameEntryInAnotherStyle() throws {
+        let one = try settings(#"{"statusLine": {"type": "command", "command": "a/b"}}"#)
+        #expect(one.hasSameEntry(as: try settings("{\"x\": 1, \"statusLine\": {\n  \"command\": \"a\\/b\",\n  \"type\": \"command\"}}")))
+        for other in [#"{"statusLine": {"type": "command", "command": "c"}}"#, #"{"statusLine": null}"#, "{}"] {
+            #expect(!one.hasSameEntry(as: try settings(other)))
+        }
+        #expect(try settings("{}").hasSameEntry(as: try settings(#"{"a": 1}"#)))
+    }
 }

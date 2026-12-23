@@ -68,6 +68,17 @@ struct StatusLineInstallerTests {
         #expect(try FileManager.default.destinationOfSymbolicLink(atPath: home.installer.settingsFile.path) == target.path)
     }
 
+    @Test func hardLinkIsNotTouched() throws {
+        let home = try TemporaryHome()
+        let other = home.url.appendingPathComponent("dotfiles.json")
+        try FileManager.default.linkItem(at: home.installer.settingsFile, to: other)
+        #expect(home.installer.status() == .unavailable(.hasHardLink))
+        #expect(problem { try home.installer.install() } == .hasHardLink)
+        #expect(home.settings == TemporaryHome.sample)
+        try Data("{}".utf8).write(to: other)
+        #expect(home.settings == "{}", "both names must still be the same file")
+    }
+
     @Test func folderInsteadOfFileIsNotTouched() throws {
         let home = try TemporaryHome(settings: nil)
         try FileManager.default.createDirectory(at: home.installer.settingsFile, withIntermediateDirectories: false)
@@ -122,17 +133,116 @@ struct StatusLineInstallerTests {
         #expect(try home.runStatusLine(json) == "⛽ Jerry\n")
     }
 
-    // MARK: Checks after writing
+    /// Apple's reader takes the first of two equal keys, Claude Code the last one.
+    @Test(arguments: [
+        #"{"type": "command", "command": "echo one", "command": "echo two"}"#,
+        #"{"type": "command", "command": "echo one", "c\u006fmmand": "echo two"}"#,
+        #"{"type": "other", "command": "echo one", "type": "command"}"#,
+    ])
+    func doubledKeyInTheEntryIsRefused(entry: String) throws {
+        let text = "{\"statusLine\": \(entry), \"theme\": \"dark\"}"
+        let home = try TemporaryHome(settings: text)
+        #expect(home.installer.status() == .unavailable(.doubledKey))
+        #expect(problem { try home.installer.install() } == .doubledKey)
+        #expect(home.settings == text)
+        #expect(!FileManager.default.fileExists(atPath: home.installer.folder.path))
+    }
 
-    @Test func otherChangeAfterWritingRestoresTheBackup() throws {
+    /// Two copies of the app, both installing at the same moment.
+    @Test func failedInstallKeepsWhatIsStillNeeded() throws {
+        let home = try homeWithOtherStatusLine()
+        let before = home.settings, second = home.installer
+        home.installer.atMoment = { if $0 == .beforeWrite { try? second.install() } }
+        #expect(problem { try home.installer.install() } != nil)
+        #expect(home.installer.status() == .installed)
+        #expect(try home.runStatusLine(json) == "mine\nsecond line\n")
+        try home.installer.uninstall()
+        #expect(home.settings == before)
+    }
+
+    // MARK: Changes by someone else while we write
+
+    /// Claude Code reads our version, changes something else and saves.
+    @Test(arguments: [SetupAction.install, .uninstall])
+    func changeRightAfterWritingIsKept(action: SetupAction) throws {
         let home = try TemporaryHome()
+        if action == .uninstall { try home.installer.install() }
         let file = home.installer.settingsFile
         home.installer.atMoment = { moment in
             guard moment == .afterWrite, let text = try? String(contentsOf: file, encoding: .utf8) else { return }
-            try? Data(text.replacingOccurrences(of: "dark", with: "light").utf8).write(to: file)
+            try? Data(text.replacingOccurrences(of: "dark", with: "light").utf8).write(to: file, options: .atomic)
         }
-        #expect(problem { try home.installer.install() } == .restored)
-        #expect(home.settings == TemporaryHome.sample)
+        // Our own change is in place too, so this is not a problem.
+        #expect(problem { action == .install ? try home.installer.install() : try home.installer.uninstall() } == nil)
+        #expect(home.settings?.contains("light") == true)
+        #expect(home.installer.status() == (action == .install ? .installed : .notInstalled(.noStatusLine)))
+        #expect(home.leftovers.isEmpty)
+    }
+
+    /// Claude Code had read the file before our write, so its version is without our change.
+    @Test(arguments: ["{\n  \"theme\": \"light\"\n}\n", "{\"half\": ", nil])
+    func newerVersionWithoutOurEntryStaysAndIsReported(newer: String?) throws {
+        let home = try TemporaryHome()
+        let file = home.installer.settingsFile
+        home.installer.atMoment = { moment in
+            guard moment == .afterWrite else { return }
+            if let newer { try? Data(newer.utf8).write(to: file, options: .atomic) } else { unlink(file.path) }
+        }
+        #expect(problem { try home.installer.install() } == .changedAfterwards)
+        #expect(home.settings == newer)
+        #expect(home.leftovers.isEmpty)
+    }
+
+    /// One change just before our write, another one before or while the first is put back.
+    @Test(arguments: [StatusLineInstaller.Moment.otherVersionFound, .beforeSwapBack])
+    func newestOfTwoChangesIsInPlaceAndTheOtherIsKept(secondMoment: StatusLineInstaller.Moment) throws {
+        let home = try TemporaryHome()
+        let first = "{\"theme\": \"first\"}", second = "{\"theme\": \"second\"}"
+        let file = home.installer.settingsFile, prepared = home.url.appendingPathComponent("prepared")
+        try Data(second.utf8).write(to: prepared)
+        home.installer.atMoment = { moment in
+            if moment == .beforeWrite { try? Data(first.utf8).write(to: file) }
+            if moment == secondMoment { rename(prepared.path, file.path) } // Works only once.
+        }
+        let found = try #require(problem { try home.installer.install() })
+        #expect(home.settings == second)
+        #expect(found == .olderVersionKept("settings-kept-1.json"))
+        #expect(found.message.contains("settings-kept-1.json"))
+        let kept = home.installer.folder.appendingPathComponent("settings-kept-1.json")
+        #expect(home.read(kept) == first)
+        #expect(home.mode(kept) == 0o600)
+        #expect(home.leftovers.isEmpty)
+    }
+
+    @Test func newestVersionThatCannotGoBackIsKept() throws {
+        let home = try TemporaryHome()
+        let file = home.installer.settingsFile, newest = "{\"theme\": \"newest\"}"
+        home.installer.atMoment = { moment in
+            if moment == .beforeWrite { try? Data(newest.utf8).write(to: file) }
+            if moment == .beforeSwapBack { unlink(file.path) }
+        }
+        let found = try #require(problem { try home.installer.install() })
+        #expect(found == .restoreFailed("settings-kept-1.json"))
+        #expect(found.message.contains("settings-kept-1.json"))
+        #expect(home.read(home.installer.folder.appendingPathComponent("settings-kept-1.json")) == newest)
+    }
+
+    /// After a crash the swap file can be the only place that holds someone's version.
+    @Test func swapFileFromACrashIsDeletedOnlyWhenItIsInTheBackup() throws {
+        let home = try TemporaryHome()
+        let swapFile = home.installer.folder.appendingPathComponent(".settings-swap.json")
+        try home.installer.install()
+        try Data(TemporaryHome.sample.utf8).write(to: swapFile)
+        try home.installer.uninstall()
+        #expect(!FileManager.default.fileExists(atPath: home.installer.folder.appendingPathComponent("settings-kept-1.json").path))
+
+        for number in 1...2 {
+            try Data("{\"number\": \(number)}".utf8).write(to: swapFile)
+            try number == 1 ? home.installer.install() : home.installer.uninstall()
+        }
+        for number in 1...2 {
+            #expect(home.read(home.installer.folder.appendingPathComponent("settings-kept-\(number).json")) == "{\"number\": \(number)}")
+        }
         #expect(home.leftovers.isEmpty)
     }
 
@@ -151,6 +261,50 @@ struct StatusLineInstallerTests {
         home.installer.atMoment = { if $0 == .beforeWrite { try? Data("{\"new\": 1}".utf8).write(to: file) } }
         #expect(problem { try home.installer.install() } == .changedMeanwhile)
         #expect(home.settings == "{\"new\": 1}")
+    }
+
+    // MARK: Backup
+
+    @Test func oneEarlierBackupIsKept() throws {
+        let home = try homeWithOtherStatusLine()
+        let original = try #require(home.settings)
+        try home.installer.install()
+        let installed = home.settings
+        #expect(home.read(home.installer.previousBackup) == nil)
+
+        // The same content again does not push anything out.
+        try home.write(original)
+        try home.installer.install()
+        #expect(home.read(home.installer.backup) == original)
+        #expect(home.read(home.installer.previousBackup) == nil)
+
+        try home.installer.uninstall()
+        #expect(home.read(home.installer.backup) == installed)
+        #expect(home.read(home.installer.previousBackup) == original)
+        #expect(home.mode(home.installer.backup) == 0o600)
+        #expect(home.mode(home.installer.previousBackup) == 0o600)
+    }
+
+    @Test func emptiedSettingsDoNotReplaceTheOnlyGoodBackup() throws {
+        let home = try TemporaryHome()
+        try home.installer.install()
+        try home.write("{}")
+        try home.installer.install()
+        #expect(home.read(home.installer.backup) == "{}")
+        #expect(home.read(home.installer.previousBackup) == TemporaryHome.sample)
+    }
+
+    /// As on a full disk: files can be deleted, but no new ones can be written.
+    @Test func failedBackupLeavesTheOldOne() throws {
+        let home = try TemporaryHome()
+        try home.installer.install()
+        let installed = home.settings
+        let rule = try Process.run(URL(fileURLWithPath: "/bin/chmod"), arguments: ["+a", "everyone deny add_file", home.installer.folder.path])
+        rule.waitUntilExit()
+        try #require(rule.terminationStatus == 0)
+        #expect(problem { try home.installer.uninstall() } == .cannotWriteFolder)
+        #expect(home.settings == installed)
+        #expect(home.read(home.installer.backup) == TemporaryHome.sample)
     }
 
     // MARK: Uninstall
@@ -215,6 +369,17 @@ struct StatusLineInstallerTests {
 
         try home.installer.uninstall()
         #expect(home.settings == TemporaryHome.sample)
+    }
+
+    @Test func halfAnUpdateIsNotCalledUnchanged() throws {
+        let home = try TemporaryHome()
+        try home.installByHand()
+        let installer = StatusLineInstaller(home: home.url, bundledScript: Data("# jerryusagebar-statusline-version: 99\nexit 1\n".utf8))
+        let found = try #require(problem { try installer.update() })
+        #expect(home.command == StatusLineInstaller.command)
+        #expect(found == .onlyEntryUpdated)
+        #expect(!found.message.contains("not changed"))
+        #expect(installer.status() == .scriptOutdated)
     }
 
     @Test func handMadeInstallCanBeUninstalledWithoutUpdating() throws {

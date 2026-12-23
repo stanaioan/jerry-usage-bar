@@ -18,8 +18,10 @@ nonisolated enum SetupStatus: Equatable, Sendable {
 /// Everything that can go wrong. The messages never contain anything from the settings file.
 nonisolated enum SetupProblem: Error, Equatable, Sendable {
     case claudeFolderMissing, notJSON, isLink, notAFile, cannotRead, cannotWrite
-    case cannotWriteFolder, scriptDoesNotRun, changedMeanwhile, restored, restoreFailed
-    case notOurs, savedEntryBroken
+    case cannotWriteFolder, scriptDoesNotRun, changedMeanwhile, changedAfterwards
+    case notOurs, savedEntryBroken, hasHardLink, doubledKey, onlyEntryUpdated
+    /// With the name of the file in JerryUsageBar's folder that holds the other version.
+    case olderVersionKept(String), restoreFailed(String)
 
     var message: String {
         switch self {
@@ -32,10 +34,14 @@ nonisolated enum SetupProblem: Error, Equatable, Sendable {
         case .cannotWriteFolder: "JerryUsageBar could not write to its own folder. Your settings were not changed."
         case .scriptDoesNotRun: "The status line script did not run on this Mac. Your settings were not changed."
         case .changedMeanwhile: "The settings changed at the same moment, so JerryUsageBar changed nothing. Please try again."
-        case .restored: "Another setting did not come out the same, so JerryUsageBar put your old settings back."
-        case .restoreFailed: "JerryUsageBar could not put your old settings back. The backup is settings-backup.json in ~/Library/Application Support/JerryUsageBar."
+        case .changedAfterwards: "Something else changed or removed ~/.claude/settings.json right after JerryUsageBar wrote it. JerryUsageBar left it that way, so its own change is not in place. Please try again."
         case .notOurs: "The statusLine entry is no longer JerryUsageBar's, so it was left alone."
         case .savedEntryBroken: "JerryUsageBar's copy of your earlier status line is damaged, so nothing was changed."
+        case .hasHardLink: "~/.claude/settings.json has a second name somewhere else (a hard link), so JerryUsageBar did not change it."
+        case .doubledKey: "The statusLine entry in ~/.claude/settings.json has the same key twice, so JerryUsageBar did not change it. Please remove one of them first."
+        case .onlyEntryUpdated: "The statusLine entry was updated, but the new script could not be put in place. JerryUsageBar tries again the next time it starts."
+        case .olderVersionKept(let name): "~/.claude/settings.json was changed several times at the same moment. The newest version is in place. An earlier one is \(name) in ~/Library/Application Support/JerryUsageBar, in case something is missing."
+        case .restoreFailed(let name): "~/.claude/settings.json was changed at the same moment, and JerryUsageBar could not put that version back. It is \(name) in ~/Library/Application Support/JerryUsageBar."
         }
     }
 }
@@ -46,7 +52,7 @@ nonisolated struct StatusLineInstaller: Sendable {
     static let manualCommand = #""$HOME/Library/Application Support/JerryUsageBar/bin/jerryusagebar-statusline.sh""#
     static let command = "/bin/sh " + manualCommand
 
-    enum Moment: Sendable { case beforeWrite, afterWrite }
+    enum Moment: Sendable { case beforeWrite, otherVersionFound, beforeSwapBack, afterWrite }
 
     let home: URL
     let bundledScript: Data
@@ -57,6 +63,7 @@ nonisolated struct StatusLineInstaller: Sendable {
     var folder: URL { home.appendingPathComponent("Library/Application Support/JerryUsageBar", isDirectory: true) }
     var script: URL { folder.appendingPathComponent("bin/jerryusagebar-statusline.sh") }
     var backup: URL { folder.appendingPathComponent("settings-backup.json") }
+    var previousBackup: URL { folder.appendingPathComponent("settings-backup-previous.json") }
     /// The earlier statusLine entry as it was, and its command for the script.
     var savedEntry: URL { folder.appendingPathComponent("original-statusline.json") }
     var savedCommand: URL { folder.appendingPathComponent("original-statusline-command") }
@@ -125,7 +132,8 @@ nonisolated struct StatusLineInstaller: Sendable {
         do {
             try replace(current, with: settings.settingCommand(Self.command) + (current == nil ? Data("\n".utf8) : Data()))
         } catch {
-            try? rememberEntry(nil)
+            // Only when settings.json surely does not need the saved entry.
+            if let now = try? load(), !mentionsOurScript(now.settings.command ?? "") { try? rememberEntry(nil) }
             throw error
         }
     }
@@ -136,7 +144,7 @@ nonisolated struct StatusLineInstaller: Sendable {
             throw SetupProblem.notOurs
         }
         try replace(current, with: current.settings.settingCommand(Self.command))
-        try installScript()
+        do { try installScript() } catch { throw SetupProblem.onlyEntryUpdated }
     }
 
     func uninstall() throws {
@@ -221,8 +229,10 @@ nonisolated struct StatusLineInstaller: Sendable {
         case S_IFLNK: throw SetupProblem.isLink
         default: throw SetupProblem.notAFile
         }
-        guard let data = try? Data(contentsOf: settingsFile) else { throw SetupProblem.cannotRead }
+        guard info.st_nlink <= 1 else { throw SetupProblem.hasHardLink }
+        guard let data = contents(of: settingsFile) else { throw SetupProblem.cannotRead }
         guard let settings = ClaudeSettings(data) else { throw SetupProblem.notJSON }
+        guard !settings.entryHasDoubledKey else { throw SetupProblem.doubledKey }
         return Loaded(settings: settings, mode: info.st_mode & 0o777)
     }
 
@@ -233,42 +243,85 @@ nonisolated struct StatusLineInstaller: Sendable {
         guard let new = ClaudeSettings(data),
               new.hasSameOtherSettings(as: old?.settings ?? new) else { throw SetupProblem.cannotWrite }
 
-        if let old {
-            guard access(settingsFile.path, W_OK) == 0 else { throw SetupProblem.cannotWrite }
-            try write(old.settings.data, to: backup, mode: 0o600)
-            guard (try? Data(contentsOf: backup)) == old.settings.data else { throw SetupProblem.cannotWriteFolder }
-        }
-        try write(data, to: swapFile, mode: old?.mode ?? 0o600)
-        defer { unlink(swapFile.path) }
+        if old != nil, access(settingsFile.path, W_OK) != 0 { throw SetupProblem.cannotWrite }
+        clearSwapFile(ours: data) // From a crash. Before the backup changes, because it may be in there.
+        if let old { try backUp(old.settings.data) }
+
+        let newSwapFile = swapFile.appendingPathExtension("new")
+        try write(data, to: newSwapFile, mode: old?.mode ?? 0o600)
+        guard rename(newSwapFile.path, swapFile.path) == 0 else { throw SetupProblem.cannotWriteFolder }
+        defer { clearSwapFile(ours: data) }
+        guard contents(of: settingsFile) == old?.settings.data else { throw SetupProblem.changedMeanwhile }
         atMoment?(.beforeWrite)
 
-        guard old != nil else {
+        if let old {
+            guard swap() else { throw SetupProblem.cannotWrite }
+            // The old file is now in the swap file. Was it still what we had read?
+            guard contents(of: swapFile) == old.settings.data else { throw putBack(ours: data) }
+        } else {
             guard renamex_np(swapFile.path, settingsFile.path, UInt32(RENAME_EXCL)) == 0 else {
                 throw errno == EEXIST ? SetupProblem.changedMeanwhile : .cannotWrite
             }
-            atMoment?(.afterWrite)
-            guard isWritten(new) else { throw SetupProblem.changedMeanwhile }
-            return
-        }
-
-        guard swap() else { throw SetupProblem.cannotWrite }
-        // The old file is now in the swap file. Was it still what we had read?
-        guard (try? Data(contentsOf: swapFile)) == old?.settings.data else {
-            throw swap() ? SetupProblem.changedMeanwhile : .restoreFailed
         }
         atMoment?(.afterWrite)
-        guard isWritten(new) else {
-            throw swap() ? SetupProblem.restored : .restoreFailed
+        // Whoever changed the file since then has the newer version, so it stays. Is our entry in it?
+        guard let now = try? load()?.settings, now.hasSameEntry(as: new) else { throw SetupProblem.changedAfterwards }
+    }
+
+    /// Someone changed settings.json just before our write, and their version is in the swap file.
+    /// It goes back, unless a newer one is in place already. If a newer one comes out, that one goes back.
+    private func putBack(ours: Data) -> SetupProblem {
+        func newestIsInPlace() -> SetupProblem {
+            clearSwapFile(ours: ours).map { .olderVersionKept($0) } ?? .changedMeanwhile
         }
+        var last = ours // What we put into settings.json last.
+        for _ in 1...10 {
+            guard let theirs = contents(of: swapFile) else { break }
+            atMoment?(.otherVersionFound)
+            if let now = contents(of: settingsFile), now != last { return newestIsInPlace() }
+            atMoment?(.beforeSwapBack)
+            guard swap() else { break }
+            if contents(of: swapFile) == last { return newestIsInPlace() }
+            last = theirs
+        }
+        return .restoreFailed(clearSwapFile(ours: ours) ?? swapFile.lastPathComponent)
     }
 
     private func swap() -> Bool { renamex_np(swapFile.path, settingsFile.path, UInt32(RENAME_SWAP)) == 0 }
 
-    /// Reads settings.json again and compares it with what it should be.
-    private func isWritten(_ new: ClaudeSettings) -> Bool {
-        guard let written = try? load()?.settings else { return false }
-        return written.entry == new.entry && written.hasSameOtherSettings(as: new)
+    /// Deletes the swap file only if nothing gets lost with it: when it is what we wrote, or in the
+    /// backup. Otherwise it gets a name that is still free, which is returned.
+    @discardableResult
+    private func clearSwapFile(ours: Data) -> String? {
+        if let found = contents(of: swapFile), found == ours || found == contents(of: backup) {
+            unlink(swapFile.path)
+            return nil
+        }
+        for number in 1... {
+            let name = "settings-kept-\(number).json", file = folder.appendingPathComponent(name)
+            if renamex_np(swapFile.path, file.path, UInt32(RENAME_EXCL)) == 0 {
+                chmod(file.path, 0o600)
+                return name
+            }
+            if errno != EEXIST { break }
+        }
+        return nil
     }
+
+    /// The old backup stays as it was until the new one is complete, and is then kept as the previous one.
+    private func backUp(_ data: Data) throws {
+        if contents(of: backup) == data { return }
+        let new = folder.appendingPathComponent("settings-backup-new.json")
+        try write(data, to: new, mode: 0o600)
+        guard contents(of: new) == data,
+              rename(backup.path, previousBackup.path) == 0 || errno == ENOENT,
+              rename(new.path, backup.path) == 0 else {
+            unlink(new.path)
+            throw SetupProblem.cannotWriteFolder
+        }
+    }
+
+    private func contents(of file: URL) -> Data? { try? Data(contentsOf: file) }
 
     private func write(_ data: Data, to file: URL, mode: mode_t) throws {
         unlink(file.path)
