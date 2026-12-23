@@ -11,18 +11,18 @@ struct BusyScene: JerryScene {
         let moment = stage.time.truncatingRemainder(dividingBy: Hill.loop)
         // Steps of 4 points along the hill are exactly 1 point down, so every dot stays sharp.
         let distance = (moment * Hill.speed / 4).rounded() * 4
-        let feet = Ride.feet + Ride.cameraDrop(at: moment)
+        let lift = Ride.lift(at: moment)
+        // With the hat he is taller, so the picture also follows him to the top of the jump.
+        let extraDrop = stage.isHoliday ? (max(0, lift - 12) * 0.7).rounded() : 0
+        let feet = Ride.feet + Ride.cameraDrop(at: moment) + extraDrop
 
         stage.sky()
         stage.pines(distance: distance, feet: feet)
         stage.hill(distance: distance, feet: feet) { layer, part in part.fill(layer.cover, with: .color(Theme.background)) }
         let pose = Ride.pose(at: moment)
         // On the slope the front wheels stand lower than his middle.
-        let bottom = feet - Ride.lift(at: moment) + (pose.isTilted ? 6 : 0)
-        let corner = stage.placeJerry(at: CGPoint(x: Ride.x - 42, y: bottom - 84))
-        pose.frame.draw(
-            in: stage.context, at: corner, pixel: SceneStage.pixel,
-            outline: Landscape.sky(top: -corner.y / SceneStage.pixel, height: SceneStage.height / SceneStage.pixel))
+        let bottom = feet - lift + (pose.isTilted ? 6 : 0)
+        stage.jerry(pose.frame, at: CGPoint(x: Ride.x - 42, y: bottom - 84))
         // After Jerry, so that his outline does not cut a hole in the hill.
         stage.hill(distance: distance, feet: feet) { layer, part in part.fill(layer) }
         stage.sparks(moment: moment, feet: feet)
@@ -162,6 +162,8 @@ private extension SceneStage {
                 part.translateBy(x: width, y: 0)
             }
         }
+        // Behind the hill, so the flakes land on it.
+        if isHoliday { snow(distance: time * Hill.speed) }
     }
 
     /// Calls `draw` for every copy of the hill that can be seen.

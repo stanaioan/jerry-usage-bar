@@ -17,6 +17,7 @@ import SwiftUI
 ///
 /// Everything a scene draws follows from `stage.time`. It keeps no state and uses no timers
 /// or random numbers, so it can stop and go on at any moment. Only Jerry has colors.
+/// On holidays the kit adds his Santa hat, and snow to every `landscape`.
 protocol JerryScene {
     /// Draws one moment, back to front.
     func draw(on stage: SceneStage)

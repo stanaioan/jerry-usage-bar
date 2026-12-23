@@ -37,7 +37,8 @@ enum FakeState: String, CaseIterable, Identifiable {
     }
 }
 
-/// The normal popover with a small menu in the footer: live data or a fake state, and any mood.
+/// The normal popover with a small menu in the footer: live data or a fake state, any mood,
+/// and the holiday look.
 struct DebugPopover: View {
     let usage: UsageSnapshot
     let now: Date
@@ -46,9 +47,11 @@ struct DebugPopover: View {
     @Binding var fake: FakeState?
     /// Nil lets the usage decide.
     @State private var mood: Mood?
+    /// Nil lets the date decide.
+    @State private var isHoliday: Bool?
 
     var body: some View {
-        UsagePopover(usage: usage, now: now, setup: fake == nil ? setup : nil, mood: mood)
+        UsagePopover(usage: usage, now: now, setup: fake == nil ? setup : nil, mood: mood, isHoliday: isHoliday)
             // On top of the footer's empty middle, so the size is the same as in Release.
             .overlay(alignment: .bottomTrailing) {
                 Menu {
@@ -59,6 +62,11 @@ struct DebugPopover: View {
                     Picker("Mood", selection: $mood) {
                         Text("Automatic").tag(Mood?.none)
                         ForEach(Mood.allCases) { Text($0.rawValue).tag(Optional($0)) }
+                    }
+                    Picker("Holiday", selection: $isHoliday) {
+                        Text("Automatic").tag(Bool?.none)
+                        Text("On").tag(Optional(true))
+                        Text("Off").tag(Optional(false))
                     }
                 } label: {
                     Text((fake?.rawValue ?? "Live") + (mood.map { " · \($0.rawValue)" } ?? ""))

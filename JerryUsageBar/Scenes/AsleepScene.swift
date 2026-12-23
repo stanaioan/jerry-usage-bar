@@ -23,12 +23,12 @@ struct AsleepScene: JerryScene {
         let now = (stage.time + 0.001).truncatingRemainder(dividingBy: cycle)
         // Here the big tree hides a small pine that would stand in the way.
         stage.landscape(distance: 66)
-        drawSnowfall(on: stage)
+        if !stage.isHoliday { drawSnowfall(on: stage) } // on holidays the landscape has its own
         drawTree(on: stage, now: now)
 
         let pose = pose(at: now)
         stage.jerry(pose.frame, x: jerry)
-        drawHat(on: stage, now: now, top: pose.top)
+        drawSnowHat(on: stage, now: now, pose: pose)
         drawSnowOnTree(on: stage, now: now)
         drawSplash(on: stage, age: now - plop)
         drawSnore(on: stage, now: now)
@@ -36,7 +36,7 @@ struct AsleepScene: JerryScene {
 
     // MARK: - Jerry
 
-    /// The frame, and the row where his handle begins, which carries the hat.
+    /// The frame, and the row where his handle begins, which carries the snow.
     private func pose(at now: Double) -> (frame: PixelGrid, top: Int) {
         switch now {
         case plop..<plop + 0.25: (SleepyFrames.squash, 13)
@@ -50,18 +50,23 @@ struct AsleepScene: JerryScene {
         }
     }
 
-    private func drawHat(on stage: SceneStage, now: Double, top: Int) {
-        let hat: PixelGrid
+    private func drawSnowHat(on stage: SceneStage, now: Double, pose: (frame: PixelGrid, top: Int)) {
+        let step: Int
         switch now {
         case ..<plop: return
-        case ..<16: hat = Snow.hats[0]
-        case ..<18: hat = Snow.hats[1]
-        case ..<19.5: hat = Snow.hats[2]
+        case ..<16: step = 0
+        case ..<18: step = 1
+        case ..<19.5: step = 2
         default: return
         }
-        let left = jerry + CGFloat(7 - 14) * SceneStage.pixel
-        let bottom = SceneStage.ground - CGFloat(28 - top - 1) * SceneStage.pixel
-        hat.draw(in: stage.context, at: CGPoint(x: left, y: bottom - CGFloat(hat.lines.count) * SceneStage.pixel), pixel: SceneStage.pixel)
+        var snow = Snow.hats[step], left = 7, bottom = pose.top + 1
+        if stage.isHoliday, let hat = pose.frame.hat {
+            (snow, left, bottom) = (Snow.onSantaHat[step], hat.column + 2, hat.row + 2)
+        }
+        let corner = CGPoint(
+            x: jerry + CGFloat(left - 14) * SceneStage.pixel,
+            y: SceneStage.ground - CGFloat(28 - bottom + snow.lines.count) * SceneStage.pixel)
+        snow.draw(in: stage.context, at: corner, pixel: SceneStage.pixel)
     }
 
     /// One "z" every two seconds, but none while he is awake.
@@ -111,7 +116,7 @@ struct AsleepScene: JerryScene {
     /// All points are the middle of its lower edge.
     private func drawSnowOnTree(on stage: SceneStage, now: Double) {
         let upper = CGPoint(x: trunk + 7, y: 11), middle = CGPoint(x: trunk + 17, y: 26)
-        let head = CGPoint(x: jerry - 6, y: 50)
+        let head = stage.isHoliday ? CGPoint(x: jerry - 9, y: 44) : CGPoint(x: jerry - 6, y: 50)
         switch now {
         case ..<slip:
             draw(Snow.piles[2], at: CGPoint(x: upper.x + wobble(before: slip, now: now), y: upper.y), on: stage)
@@ -160,8 +165,9 @@ struct AsleepScene: JerryScene {
     /// Crumbs that jump off his head when the snow lands. They start along the round edge of the snow.
     private func drawSplash(on stage: SceneStage, age: Double) {
         guard age >= 0, age < 0.5 else { return }
+        let top = stage.isHoliday ? -6.0 : 0 // the Santa hat is higher than his handle
         for (speed, start) in [(-70.0, 48.0), (-52, 43), (-20, 38), (20, 40), (52, 44), (70, 50)] {
-            let x = jerry - 9 + speed * (0.25 + age), y = start - (130 - abs(speed)) * age + 170 * age * age
+            let x = jerry - 9 + speed * (0.25 + age), y = top + start - (130 - abs(speed)) * age + 170 * age * age
             let crumb = CGRect(x: x.rounded(), y: y.rounded(), width: 3, height: 3)
             stage.context.fill(Path(crumb), with: .color(.white.opacity(0.8 * (1 - age))))
         }
@@ -245,6 +251,23 @@ private enum Snow {
         PixelGrid("""
             ...AAA...
             ..A......
+            """),
+    ]
+
+    /// The same on top of the Santa hat. Thinner, so that he still wears a red one.
+    static let onSantaHat = [
+        PixelGrid("""
+            ..AAAA..
+            .AAAAAA.
+            .A.AAA.A
+            """),
+        PixelGrid("""
+            ..AAAA..
+            AA..A...
+            """),
+        PixelGrid("""
+            ...AA...
+            .A......
             """),
     ]
 }

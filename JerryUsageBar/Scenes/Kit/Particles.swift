@@ -23,15 +23,21 @@ extension SceneStage {
         }
     }
 
-    /// Slow snow over the whole strip.
-    func snow() {
-        for index in 0..<60 {
-            let speed = 9 + 13 * spread(index), size: CGFloat = index % 5 < 2 ? 2 : 1
-            let fall = spread(index + 50) * Self.ground + time * speed
-            let y = fall.truncatingRemainder(dividingBy: Self.ground)
-            let sway = 5 * sin(time * 0.9 + Double(index))
-            let x = (spread(index + 100) * self.size.width + sway + self.size.width).truncatingRemainder(dividingBy: self.size.width)
-            pixel(x: x, y: y, width: size, height: size, opacity: 0.4 + 0.4 * spread(index + 7))
+    /// Slow snow over the whole strip. `distance` is how far Jerry has traveled: the flakes stay behind.
+    func snow(distance: Double) {
+        // A few brightnesses are enough, and drawing takes only as many steps.
+        var flakes = [Path](repeating: Path(), count: 4)
+        for index in 0..<54 {
+            let isNear = index % 3 == 0, size: CGFloat = isNear ? 3 : 2
+            let fall = spread(index + 50) * Self.ground + time * (9 + 13 * spread(index))
+            let sway = 5 * sin(time * 0.9 + Double(index)), behind = distance * (isNear ? 0.35 : 0.2)
+            let x = (spread(index + 100) * self.size.width + sway - behind).truncatingRemainder(dividingBy: self.size.width)
+            let corner = CGPoint(
+                x: (x < 0 ? x + self.size.width : x).rounded(), y: fall.truncatingRemainder(dividingBy: Self.ground).rounded())
+            flakes[index % 4].addRect(CGRect(origin: corner, size: CGSize(width: size, height: size)))
+        }
+        for (step, path) in flakes.enumerated() {
+            context.fill(path, with: .color(.white.opacity(0.4 + 0.15 * Double(step))))
         }
     }
 

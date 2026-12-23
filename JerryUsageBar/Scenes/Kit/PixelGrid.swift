@@ -10,12 +10,16 @@ struct PixelGrid {
         "P": Color(red: 0.93, green: 0.66, blue: 0.55), // cheeks
         "W": .white,
         "K": .black,
+        "R": Color(red: 0.82, green: 0.14, blue: 0.17), // Santa hat
+        "r": Color(red: 0.58, green: 0.08, blue: 0.11), // its fold
         "A": Color(white: 0.78), // things that are not Jerry, such as his skateboard
         "a": Color(white: 0.48),
     ]
 
     let lines: [String]
     let columns: Int
+    /// Where the Santa hat goes, if this is a picture of Jerry.
+    let hat: SantaHat.Place?
     /// One path per color, where a pixel is 1 x 1.
     private let fills: [(color: Color, path: Path)]
     /// The whole shape and a little more, to keep it apart from what is behind it.
@@ -24,6 +28,7 @@ struct PixelGrid {
     init(_ text: String) {
         lines = text.split(separator: "\n").map(String.init)
         columns = lines.map(\.count).max() ?? 0
+        hat = SantaHat.place(in: lines)
 
         var paths: [Character: Path] = [:], outline = Path()
         for (y, line) in lines.enumerated() {

@@ -8,11 +8,15 @@ struct UsagePopover: View {
     var setup: SetupModel?
     /// Nil lets the usage decide. Debug builds can choose one.
     var mood: Mood?
+    /// Nil lets the date decide.
+    var isHoliday: Bool?
     @State var showsSettings = false
 
     var body: some View {
         VStack(spacing: 0) {
-            SceneStrip(mood: mood ?? Mood(usage: usage, now: now)) { showSettings(false) }
+            SceneStrip(mood: mood ?? Mood(usage: usage, now: now), isHoliday: isHoliday ?? Holiday.isOn(at: now)) {
+                showSettings(false)
+            }
             content
         }
         .frame(width: 400)

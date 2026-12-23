@@ -36,7 +36,9 @@ struct PumpScene: JerryScene {
             // The tiny extra keeps rounding from showing a pose one picture too long.
             drawStory(on: stage, now: Double(picture - Self.storyZero) / SceneStrip.picturesPerSecond + 0.001)
         } else {
-            usual.draw(on: SceneStage(context: stage.context, size: stage.size, time: usualTime, spot: stage.spot))
+            var usualStage = stage
+            usualStage.time = usualTime
+            usual.draw(on: usualStage)
         }
         drawCurtain(on: stage, circle: Self.circle(at: picture))
     }
@@ -73,7 +75,8 @@ struct PumpScene: JerryScene {
         drawHose(on: stage, to: nozzle, now: now)
         stage.jerry(pose.look.grid, x: jerryX + pose.shift, lift: pose.lift)
         Props.nozzle.draw(in: stage.context, at: nozzle, pixel: SceneStage.pixel)
-        if let cap = cap(at: now, look: pose.look) {
+        // With the Santa hat he throws higher, so the cap flies over it.
+        if let cap = cap(at: now, look: pose.look, extraHeight: stage.isHoliday ? 4 : 0) {
             Props.cap.draw(in: stage.context, at: cap.point(from: corner), pixel: SceneStage.pixel)
         }
         drawBurp(on: stage, age: (now - burp) / 1.1)
@@ -124,15 +127,15 @@ struct PumpScene: JerryScene {
     }
 
     /// The cap while it is not on his spout: in his hand or in the air.
-    private func cap(at now: Double, look: Look) -> Cell? {
+    private func cap(at now: Double, look: Look, extraHeight: Double) -> Cell? {
         switch now {
         case ..<capOff: return look.cap
         case ..<(capOff + 0.5):
-            return flight(from: Look.tired.cap, to: Look.tired.hand, height: 11, progress: (now - capOff) / 0.5)
+            return flight(from: Look.tired.cap, to: Look.tired.hand, height: 11 + extraHeight, progress: (now - capOff) / 0.5)
         case ..<capThrown: return look.hand
         case ..<capLands:
             let progress = (now - capThrown) / (capLands - capThrown)
-            return flight(from: look.hand, to: Look.wink.cap, height: 7, progress: progress)
+            return flight(from: look.hand, to: Look.wink.cap, height: 7 + extraHeight, progress: progress)
         default: return nil
         }
     }

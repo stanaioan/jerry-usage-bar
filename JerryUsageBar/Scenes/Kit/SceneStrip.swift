@@ -4,6 +4,7 @@ import SwiftUI
 /// is on screen, and does nothing at all while it is closed.
 struct SceneStrip: View {
     let mood: Mood
+    var isHoliday = false
     /// Every click in the strip. The view around it does not get them.
     var onClick: () -> Void = {}
 
@@ -21,6 +22,7 @@ struct SceneStrip: View {
         SceneView(
             scene: scene,
             time: reduceMotion ? nil : Double(egg.scenePicture ?? picture) / Self.picturesPerSecond,
+            isHoliday: isHoliday,
             hop: reduceMotion ? 0 : egg.hop,
             spot: spot)
         .background(WindowWatcher { isOnScreen = $0 })
@@ -56,12 +58,14 @@ struct SceneView: View {
     let scene: any JerryScene
     /// Nil shows the scene's still picture.
     let time: Double?
+    var isHoliday = false
     var hop: CGFloat = 0
     var spot: JerrySpot?
 
     var body: some View {
         Canvas { context, size in
-            scene.draw(on: SceneStage(context: context, size: size, time: time ?? scene.stillTime, hop: hop, spot: spot))
+            scene.draw(on: SceneStage(
+                context: context, size: size, time: time ?? scene.stillTime, isHoliday: isHoliday, hop: hop, spot: spot))
         }
         .frame(height: SceneStage.height)
         .clipped()

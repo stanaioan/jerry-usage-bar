@@ -144,7 +144,7 @@ struct DotLayer {
 }
 
 extension SceneStage {
-    /// The whole background. `distance` is how far Jerry has traveled, in points.
+    /// The whole background, with snow on holidays. `distance` is how far Jerry has traveled, in points.
     func landscape(distance: Double) {
         let sky = Landscape.sky()
         context.fill(Path(CGRect(origin: .zero, size: size)), with: sky)
@@ -160,5 +160,6 @@ extension SceneStage {
                 x += width
             }
         }
+        if isHoliday { snow(distance: distance) }
     }
 }
