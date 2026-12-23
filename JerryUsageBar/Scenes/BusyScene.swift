@@ -19,7 +19,7 @@ struct BusyScene: JerryScene {
         let pose = Ride.pose(at: moment)
         // On the slope the front wheels stand lower than his middle.
         let bottom = feet - Ride.lift(at: moment) + (pose.isTilted ? 6 : 0)
-        let corner = CGPoint(x: Ride.x - 42, y: bottom - 84)
+        let corner = stage.placeJerry(at: CGPoint(x: Ride.x - 42, y: bottom - 84))
         pose.frame.draw(
             in: stage.context, at: corner, pixel: SceneStage.pixel,
             outline: Landscape.sky(top: -corner.y / SceneStage.pixel, height: SceneStage.height / SceneStage.pixel))

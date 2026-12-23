@@ -23,6 +23,7 @@
           "inclusions": [
             "ClaudeSettings.swift",
             "FolderWatcher.swift",
+            "Scenes/EasterEgg.swift",
             "Scenes/Kit/JerryFrames.swift",
             "Scenes/Kit/PixelGrid.swift",
             "Scenes/Mood.swift",

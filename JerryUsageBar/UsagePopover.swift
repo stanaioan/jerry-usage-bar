@@ -12,7 +12,7 @@ struct UsagePopover: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SceneStrip(mood: mood ?? Mood(usage: usage, now: now))
+            SceneStrip(mood: mood ?? Mood(usage: usage, now: now)) { showSettings(false) }
             content
         }
         .frame(width: 400)
