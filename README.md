@@ -31,7 +31,7 @@ The animation runs only while the popover is open, and it respects Reduce Motion
 - **It has no network permission.** The app runs in the macOS App Sandbox and cannot go online.
 - **It can open only two places in your home folder**, besides its own private storage:
   - `~/.claude/settings.json`, to add or remove its one `statusLine` entry
-  - `~/Library/Application Support/JerryUsageBar/`, for the script, the usage data and a backup of your settings
+  - `~/Library/Application Support/JerryUsageBar/`, for the script, the usage data and backups of your settings.
 
 If you keep API keys in `settings.json`, they are in a file that the app reads and backs up. They stay on your Mac, and only your user account can read the backup.
 
