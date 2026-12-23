@@ -23,7 +23,7 @@ enum Mood: String, CaseIterable, Identifiable {
 
         if windows.isEmpty {
             self = .asleep
-        } else if let highest, highest >= 90 {
+        } else if windows.contains(where: { !$0.hasReset(at: now) && $0.isAlmostOut }) {
             self = .empty // also when the other limit has just reset
         } else if windows.contains(where: { $0.hasReset(at: now) }) {
             self = .refueled

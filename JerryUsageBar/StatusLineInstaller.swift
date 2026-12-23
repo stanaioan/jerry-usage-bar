@@ -216,7 +216,7 @@ nonisolated struct StatusLineInstaller: Sendable {
     }
 
     /// Nil when the file does not exist.
-    private func load() throws -> Loaded? {
+    private func load(allowingDoubledKey: Bool = false) throws -> Loaded? {
         var info = stat()
         guard lstat(settingsFile.path, &info) == 0 else {
             guard errno == ENOENT else { throw SetupProblem.cannotRead }
@@ -232,7 +232,7 @@ nonisolated struct StatusLineInstaller: Sendable {
         guard info.st_nlink <= 1 else { throw SetupProblem.hasHardLink }
         guard let data = contents(of: settingsFile) else { throw SetupProblem.cannotRead }
         guard let settings = ClaudeSettings(data) else { throw SetupProblem.notJSON }
-        guard !settings.entryHasDoubledKey else { throw SetupProblem.doubledKey }
+        guard allowingDoubledKey || !settings.entryHasDoubledKey else { throw SetupProblem.doubledKey }
         return Loaded(settings: settings, mode: info.st_mode & 0o777)
     }
 
@@ -265,7 +265,9 @@ nonisolated struct StatusLineInstaller: Sendable {
         }
         atMoment?(.afterWrite)
         // Whoever changed the file since then has the newer version, so it stays. Is our entry in it?
-        guard let now = try? load()?.settings, now.hasSameEntry(as: new) else { throw SetupProblem.changedAfterwards }
+        // An earlier entry that uninstall puts back can have a doubled key.
+        guard let now = try? load(allowingDoubledKey: new.entryHasDoubledKey)?.settings,
+              now.hasSameEntry(as: new) else { throw SetupProblem.changedAfterwards }
     }
 
     /// Someone changed settings.json just before our write, and their version is in the swap file.

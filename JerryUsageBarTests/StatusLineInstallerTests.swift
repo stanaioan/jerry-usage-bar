@@ -330,6 +330,20 @@ struct StatusLineInstallerTests {
         #expect(home.settings == before.replacingOccurrences(of: "\"dark\"", with: "\"light\", \"added\": [1]"))
     }
 
+    /// Versions without the check for doubled keys could save such an entry.
+    @Test func uninstallPutsBackAnEarlierEntryWithADoubledKey() throws {
+        let home = try homeWithOtherStatusLine()
+        let before = try #require(home.settings)
+        let doubled = #"{"type": "other", "command": "echo one", "type": "command"}"#
+        try home.installer.install()
+        try Data(doubled.utf8).write(to: home.installer.savedEntry)
+        try home.installer.uninstall()
+        #expect(home.settings == before.replacingOccurrences(of: TemporaryHome.otherEntry, with: doubled))
+        #expect(!home.installer.hasSavedEntry)
+        #expect(home.leftovers.isEmpty)
+        #expect(problem { try home.installer.install() } == .doubledKey)
+    }
+
     @Test(arguments: [
         "echo mine",
         #""$HOME/Library/Application Support/JerryUsageBar/bin/jerryusagebar-statusline.sh" | tr a-z A-Z"#,
