@@ -1,8 +1,8 @@
 import AppKit
-// mock <background.tiff> <app> <aqua|darkAqua> <black|white names> <out.png> [show]
+// mock <version> <background.tiff> <app> <aqua|darkAqua> <black|white names> <out.png> [show]
 // A window of our own with the background, the real icons and names where Finder puts them.
 // With "show" a real window is put behind all others for a moment, for the real title bar.
-let a = CommandLine.arguments, app = NSApplication.shared
+let version = CommandLine.arguments[1], a = [""] + CommandLine.arguments.dropFirst(2), app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 let look = NSAppearance(named: a[3] == "aqua" ? .aqua : .darkAqua)!
 app.appearance = look // only this program, not the system
@@ -21,7 +21,7 @@ final class Content: NSView {
     }
 }
 let window = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 640, height: 388), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-window.appearance = look; window.title = "JerryUsageBar 0.2.0"; window.contentView = Content(frame: NSRect(x: 0, y: 0, width: 640, height: 388))
+window.appearance = look; window.title = "JerryUsageBar \(version)"; window.contentView = Content(frame: NSRect(x: 0, y: 0, width: 640, height: 388))
 window.representedURL = URL(fileURLWithPath: a[2]); window.standardWindowButton(.documentIconButton)?.image = NSWorkspace.shared.icon(forFile: FileManager.default.currentDirectoryPath + "/out/ruler.dmg")
 window.isReleasedWhenClosed = false
 window.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.normalWindow)) - 1)
