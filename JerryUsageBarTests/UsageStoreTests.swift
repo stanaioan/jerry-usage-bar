@@ -98,6 +98,27 @@ final class UsageStoreTests {
         }
     }
 
+    /// Claude Code leaves a limit out once its reset time has passed.
+    @Test func keepsALimitThatANewFileLacks() async throws {
+        let now = Date.now.timeIntervalSince1970
+        func week(_ percent: Int) -> String { #""seven_day": {"used_percentage": \#(percent), "resets_at": \#(now + 3600)}"# }
+        try makeFolder()
+        try save(#"{"rate_limits": {"five_hour": {"used_percentage": 95, "resets_at": \#(now - 1)}, \#(week(30))}}"#)
+        try await withStore { store in
+            try save(#"{"rate_limits": {\#(week(31))}}"#)
+            store.refresh()
+            #expect(store.usage.week?.percent == 31)
+            let session = try #require(store.usage.session)
+            #expect(UsageText.resets(at: session.resetsAt, now: store.now) == "Reset, waiting for new data")
+            #expect(Mood(usage: store.usage, now: store.now) == .refueled)
+
+            try save(sample(5))
+            store.refresh()
+            #expect(store.usage.session?.percent == 5)
+            #expect(store.usage.week?.percent == 31)
+        }
+    }
+
     @Test func updatedTimeIsTheFileDate() async throws {
         try makeFolder()
         try save(sample(33))

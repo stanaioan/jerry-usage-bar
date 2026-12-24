@@ -18,7 +18,8 @@ enum UsageText {
         // Round up, so a limit never looks closer to its reset than it is.
         let minutes = Int((secondsLeft / 60).rounded(.up))
         if minutes > 24 * 60 {
-            return "Resets in " + join(minutes / (24 * 60), "d", minutes / 60 % 24, "h")
+            let hours = (minutes + 59) / 60
+            return "Resets in " + join(hours / 24, "d", hours % 24, "h")
         }
         return "Resets in " + join(minutes / 60, "h", minutes % 60, "m")
     }

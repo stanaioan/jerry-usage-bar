@@ -123,7 +123,25 @@ struct StatusLineInstallerTests {
 
         try home.installer.uninstall()
         #expect(home.settings == before)
-        #expect(!home.installer.hasSavedEntry)
+    }
+
+    /// For example when someone restores the backup from the uninstall.
+    @Test func earlierStatusLineIsStillKnownWhenOurEntryComesBack() throws {
+        let home = try homeWithOtherStatusLine()
+        let before = home.settings
+        try home.installer.install()
+        let installed = try #require(home.settings)
+        try home.installer.uninstall()
+        try home.write(installed)
+        #expect(try home.runStatusLine(json) == "mine\nsecond line\n")
+        try home.installer.uninstall()
+        #expect(home.settings == before)
+
+        // A new install without an earlier status line does not bring the old one back.
+        try home.write(TemporaryHome.sample)
+        try home.installer.install()
+        try home.installer.uninstall()
+        #expect(home.settings == TemporaryHome.sample)
     }
 
     @Test func earlierStatusLineThatRunsOurScriptDoesNotLoop() throws {
@@ -339,7 +357,6 @@ struct StatusLineInstallerTests {
         try Data(doubled.utf8).write(to: home.installer.savedEntry)
         try home.installer.uninstall()
         #expect(home.settings == before.replacingOccurrences(of: TemporaryHome.otherEntry, with: doubled))
-        #expect(!home.installer.hasSavedEntry)
         #expect(home.leftovers.isEmpty)
         #expect(problem { try home.installer.install() } == .doubledKey)
     }

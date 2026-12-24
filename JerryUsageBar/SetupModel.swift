@@ -25,9 +25,10 @@ final class SetupModel {
     var blocker: SetupProblem? { if case .unavailable(let problem) = status { problem } else { nil } }
     var hasEarlierStatusLine: Bool { installer.hasSavedEntry }
 
-    /// Replaces an older script. That stays within JerryUsageBar's own folder, so it does not ask.
+    /// Looks again and replaces an older or missing script. That stays within JerryUsageBar's own folder, so it does not ask.
     func start() async {
-        if status == .scriptOutdated { await run { try $0.installScript() } }
+        refresh()
+        if status == .scriptOutdated, !isWorking { await run { try $0.installScript() } }
     }
 
     func refresh() {

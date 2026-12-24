@@ -48,6 +48,18 @@ struct SetupModelTests {
         #expect(try Data(contentsOf: home.installer.script) == TemporaryHome.newScript)
     }
 
+    /// The app calls start() again whenever the popover opens.
+    @Test func scriptDeletedWhileRunningIsPutBack() async throws {
+        let home = try TemporaryHome()
+        try home.installer.install()
+        let setup = SetupModel(installer: home.installer)
+        await setup.start()
+        try FileManager.default.removeItem(at: home.installer.folder)
+        await setup.start()
+        #expect(setup.status == .installed && setup.problem == nil)
+        #expect(try Data(contentsOf: home.installer.script) == TemporaryHome.newScript)
+    }
+
     @Test func problemsAreShown() async throws {
         let home = try TemporaryHome()
         let setup = SetupModel(installer: home.installer)

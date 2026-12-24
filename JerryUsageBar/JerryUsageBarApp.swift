@@ -54,7 +54,7 @@ struct JerryUsageBarApp: App {
             // A fresh look at everything when the popover opens.
             .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
                 store.refresh()
-                setup.refresh()
+                Task { await setup.start() }
             }
         } label: {
             MenuBarLabel(session: usage.session, now: store.now, showsPercentage: showsPercentage)

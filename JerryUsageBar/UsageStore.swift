@@ -50,8 +50,11 @@ final class UsageStore {
                 })
         }
         // An unusable file gives nil, and then the last good numbers stay.
-        if let fresh = UsageReader.read(folder.appendingPathComponent(UsageReader.fileName)), fresh != usage {
-            usage = fresh
+        if var fresh = UsageReader.read(folder.appendingPathComponent(UsageReader.fileName)) {
+            // Claude Code leaves a limit out once it has reset. The old one stays until there is a new one.
+            fresh.session = fresh.session ?? usage.session
+            fresh.week = fresh.week ?? usage.week
+            if fresh != usage { usage = fresh }
         }
         now = .now
         scheduleNextRefresh()

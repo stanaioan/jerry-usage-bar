@@ -160,7 +160,7 @@ nonisolated struct StatusLineInstaller: Sendable {
         } else {
             try replace(current, with: current.settings.removingEntry())
         }
-        try? rememberEntry(nil)
+        // The saved entry stays, in case ours comes back, for example from a backup. install() replaces it.
     }
 
     /// Writes only in JerryUsageBar's own folder. The new script must run before it replaces the old one.

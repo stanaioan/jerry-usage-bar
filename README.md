@@ -5,7 +5,7 @@
 # JerryUsageBar
 
 **This is Jerry. He runs on your Claude Code limits.**<br>
-A tiny Mac menu bar app that shows how much you have left, and a fuel can who takes it personally.
+A tiny Mac menu bar app that shows how much of your limits you have used, and a fuel can who takes it personally.
 
 [**Download for Mac**](../../releases) · macOS 14 or newer · free and open source
 
@@ -41,7 +41,7 @@ You need a Claude subscription and Claude Code.
 
 1. Download the DMG from [Releases](../../releases) and drag JerryUsageBar to Applications.
 2. Open it. macOS blocks it the first time: close the warning, go to **System Settings > Privacy & Security** and click **Open Anyway**.
-3. Click the app in the menu bar, then **Install**. You see exactly what will change before anything does.
+3. Click the **–** in the menu bar, then **Install**. You see exactly what will change before anything does. Click **Install** again to confirm.
 4. Send a message in Claude Code. Your numbers appear after the first answer.
 
 **Why "Open Anyway"?** The app is not notarized by Apple, because that needs a paid developer account. You can check the download against the SHA-256 in the release notes, or build it yourself.

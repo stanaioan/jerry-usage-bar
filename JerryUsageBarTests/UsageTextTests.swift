@@ -6,7 +6,7 @@ struct UsageTextTests {
 
     @Test(arguments: [
         (1.0, "1m"), (45 * 60, "45m"), (3600, "1h"), (2 * 3600 + 15 * 60, "2h 15m"),
-        (24 * 3600, "24h"), (24 * 3600 + 60, "1d"), (76 * 3600, "3d 4h"),
+        (24 * 3600, "24h"), (24 * 3600 + 60, "1d 1h"), (76 * 3600, "3d 4h"), (76 * 3600 + 60, "3d 5h"), (95 * 3600 + 60, "4d"),
     ] as [(Double, String)])
     func countdown(seconds: Double, text: String) {
         #expect(UsageText.resets(at: now + seconds, now: now) == "Resets in " + text)
