@@ -5,6 +5,7 @@ import SwiftUI
 enum FakeState: String, CaseIterable, Identifiable {
     case normal = "Normal"
     case high = "High"
+    case outrunning = "Outrunning"
     case weekMissing = "Week missing"
     case sessionMissing = "Session missing"
     case noData = "No data yet"
@@ -28,6 +29,11 @@ enum FakeState: String, CaseIterable, Identifiable {
             return UsageSnapshot(
                 session: UsageWindow(percent: 92, resetsAt: sessionReset),
                 week: UsageWindow(percent: 60, resetsAt: weekReset),
+                updatedAt: updated)
+        case .outrunning:
+            return UsageSnapshot(
+                session: UsageWindow(percent: 60, resetsAt: now + 4 * hour),
+                week: UsageWindow(percent: 31, resetsAt: now + 5 * day + 2 * hour),
                 updatedAt: updated)
         case .weekMissing:
             return UsageSnapshot(

@@ -45,6 +45,14 @@ enum UsageText {
         }
     }
 
+    /// "You're outrunning the snail. At this pace, empty in about 40m."
+    static func outrunning(emptyIn seconds: TimeInterval) -> String {
+        // In steps of 5 minutes, and from one day on in full hours: it is only a guess.
+        let minutes = max(5, Int((seconds / 300).rounded()) * 5), hours = Int((seconds / 3600).rounded())
+        let time = minutes < 24 * 60 ? join(minutes / 60, "h", minutes % 60, "m") : join(hours / 24, "d", hours % 24, "h")
+        return "You're outrunning the snail. At this pace, empty in about \(time)."
+    }
+
     /// Leaves out a part that is zero: "45m", "2h", "2h 15m".
     private static func join(_ big: Int, _ bigUnit: String, _ small: Int, _ smallUnit: String) -> String {
         if big == 0 { return "\(small)\(smallUnit)" }

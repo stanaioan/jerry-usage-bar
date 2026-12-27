@@ -75,7 +75,7 @@ struct SceneView: View {
 
 /// Reports whether the window around it can be seen. Closing the popover only hides its window,
 /// so `onAppear` and `onDisappear` do not say enough.
-private struct WindowWatcher: NSViewRepresentable {
+struct WindowWatcher: NSViewRepresentable {
     let onChange: (Bool) -> Void
 
     func makeNSView(context: Context) -> WatcherView { WatcherView() }

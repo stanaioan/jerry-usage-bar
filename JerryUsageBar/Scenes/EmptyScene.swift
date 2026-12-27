@@ -83,7 +83,7 @@ struct EmptyScene: JerryScene {
 
     /// It crawls a little in front of Jerry, so it passes his feet and not his face.
     private func snail(on stage: SceneStage, at now: Int, x: CGFloat, outline: GraphicsContext.Shading? = nil) {
-        let grid = EmptyFrames.snail[now / 6 % 2]
+        let grid = SnailFrames.crawl[now / 6 % 2]
         let corner = CGPoint(x: x - 18, y: 107 - CGFloat(grid.lines.count) * SceneStage.pixel)
         grid.draw(in: stage.context, at: corner, pixel: SceneStage.pixel, outline: outline)
     }
@@ -93,7 +93,7 @@ extension Scenes {
     static var empty: any JerryScene { EmptyScene() }
 }
 
-/// Jerry's poses in this scene, put together from a body and legs, and the snail.
+/// Jerry's poses in this scene, put together from a body and legs.
 private enum EmptyFrames {
     static let pant = [pose(front(), standing), pose(front(), Array(standing.dropFirst()))]
     /// The same, but he looks at the snail out of the corner of his eye.
@@ -209,26 +209,4 @@ private enum EmptyFrames {
             "........GGGGGGGGGGGG........",
         ]
     }
-
-    /// Long, short.
-    static let snail = [
-        PixelGrid("""
-            .........A..A
-            ..aaaa...A.A.
-            .aAAAAa..AAA.
-            aAAaaAAa.AKA.
-            aAaAaAAaAAAA.
-            .aAAaAAaAAA..
-            AAAAAAAAAA...
-            """),
-        PixelGrid("""
-            ........A..A.
-            ..aaaa..A.A..
-            .aAAAAa.AAA..
-            aAAaaAAaAKA..
-            aAaAaAAaAAA..
-            .aAAaAAaAA...
-            .AAAAAAAAA...
-            """),
-    ]
 }

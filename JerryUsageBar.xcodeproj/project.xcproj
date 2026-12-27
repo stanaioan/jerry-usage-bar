@@ -32,6 +32,7 @@
             "Scenes/Kit/SantaHat.swift",
             "Scenes/Mood.swift",
             "SetupModel.swift",
+            "SnailRace.swift",
             "StatusLineInstaller.swift",
             "Theme.swift",
             "UsageModel.swift",

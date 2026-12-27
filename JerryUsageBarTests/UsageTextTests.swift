@@ -19,6 +19,16 @@ struct UsageTextTests {
         #expect(UsageText.updated(at: now - seconds, now: now) == "Updated " + text)
     }
 
+    /// Steps of 5 minutes, never below 5, and full hours from one day on.
+    @Test(arguments: [
+        (0.0, "5m"), (449, "5m"), (450, "10m"), (2400, "40m"), (3449, "55m"), (3450, "1h"), (2 * 3600 + 14 * 60, "2h 15m"),
+        (24 * 3600 - 151, "23h 55m"), (24 * 3600 - 150, "1d"), (24 * 3600, "1d"),
+        (30 * 3600 - 1801, "1d 5h"), (30 * 3600 - 1800, "1d 6h"), (30 * 3600 + 1799, "1d 6h"), (48 * 3600, "2d"),
+    ] as [(Double, String)])
+    func outrunning(seconds: Double, text: String) {
+        #expect(UsageText.outrunning(emptyIn: seconds) == "You're outrunning the snail. At this pace, empty in about \(text).")
+    }
+
     @Test func almostOutStartsAt90() {
         #expect(!UsageWindow(percent: 89.4, resetsAt: now).isAlmostOut)
         #expect(UsageWindow(percent: 90, resetsAt: now).isAlmostOut)
