@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/hero.gif" width="400" alt="The JerryUsageBar popover: Jerry, a small green fuel can, drags himself along while a snail overtakes him. Below, the session limit shows 92% used.">
+<img src="docs/hero.gif" width="400" alt="The JerryUsageBar popover: Jerry, a small green fuel can, drags himself along while a snail overtakes him. Below, the session limit shows 92% used. A smaller snail on the bar marks the time, and a line says: You're outrunning the snail. At this pace, empty in about 20m.">
 
 # JerryUsageBar
 
@@ -25,6 +25,15 @@ He lives at the top of the popover, and his day depends on yours. The higher of 
 
 The animation runs only while the popover is open, and it respects Reduce Motion.
 
+## Race the snail
+
+A small snail crawls along each bar. **The snail is the clock, the bar is you.**
+
+- **Snail ahead?** At this pace you make it to the reset.
+- **You're far ahead?** Jerry warns you: *"You're outrunning the snail. At this pace, empty in about 40m."*
+
+It is a guess, based on your average pace since the last reset. Take a break, and the snail catches up.
+
 ## No login. No network. No cookies.
 
 - **It never touches your Claude login.** Claude Code already sends your limits to its status line. Jerry just reads them.
@@ -44,7 +53,7 @@ You need a Claude subscription and Claude Code.
 3. Click the **–** in the menu bar, then **Install**. You see exactly what will change before anything does. Click **Install** again to confirm.
 4. Send a message in Claude Code. Your numbers appear after the first answer.
 
-**Open at login** is off by default; the switch is behind the small Jerry in the corner of the popover.
+**Settings** are behind the small Jerry in the corner of the popover. Choose what the menu bar shows: the limit closest to running out, the session, the week or only Jerry. **Open at login** is there too, off by default.
 
 **Why "Open Anyway"?** The app is not notarized by Apple, because that needs a paid developer account. You can check the download against the SHA-256 in the release notes, or build it yourself.
 
@@ -106,7 +115,7 @@ xcodebuild test -project JerryUsageBar.xcodeproj -scheme JerryUsageBarTests -des
 <summary><b>Known limitations</b></summary>
 
 - The numbers update only while Claude Code is in use. Usage elsewhere, such as on claude.ai, shows up the next time Claude Code reports your limits.
-- After a reset the app shows "–" until new numbers arrive. It does not guess.
+- After a reset, that limit shows "–" until new numbers arrive. The app does not guess them.
 - With several sessions open, the last one to report wins, so older numbers can appear for a moment.
 - If `~/.claude/settings.json` is a link to another file or not valid JSON, the app does not change it and tells you why.
 - Settings in a folder other than `~/.claude` are not supported.

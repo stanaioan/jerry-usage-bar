@@ -26,6 +26,28 @@ let usage = UsageSnapshot(
     session: UsageWindow(percent: 92, resetsAt: now + 84 * 60 - 10), week: UsageWindow(percent: 46, resetsAt: now + (3 * 24 + 4) * 3600 - 10), updatedAt: now - 70)
 let window = NSWindow(contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: false)
 func hero(_ n: Int?) -> Picture {
+    var popover = picture(popover(n, in: window))
+    // The small snails change every 6 pictures, half a second, in step with the big one.
+    if let n, n / 6 % 2 == 1 { popover.data.replaceSubrange(belowStrip..., with: secondCrawl[belowStrip...]) }
+    return popover
+}
+
+/// The app moves the small snails only while its window can be seen. This one always says so, but never is on screen.
+final class SeenWindow: NSWindow { override var occlusionState: NSWindow.OcclusionState { .visible } }
+let belowStrip = Int(SceneStage.height) * 2 * 800 * 4
+/// The popover after the app's own timer has moved both small snails for the first time.
+let secondCrawl: [UInt8] = {
+    let host = popover(nil, in: SeenWindow(contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: false))
+    let first = picture(host).data[belowStrip...], end = Date.now + 3
+    while picture(host).data[belowStrip...] == first {
+        guard Date.now < end else { fatalError("the small snails do not move. Is Reduce Motion on?") }
+        RunLoop.main.run(until: .now + 0.02)
+    }
+    RunLoop.main.run(until: .now + 0.1) // so that both have moved
+    return picture(host).data
+}()
+
+func popover(_ n: Int?, in window: NSWindow) -> NSView {
     let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
     let view = UsagePopover(usage: usage, now: now, isHoliday: false)
         .overlay(alignment: .top) { if let n { SceneView(scene: Scenes.scene(for: .empty), time: Double(n) / SceneStrip.picturesPerSecond, isHoliday: false) } }
@@ -33,6 +55,9 @@ func hero(_ n: Int?) -> Picture {
     let host = NSHostingView(rootView: view)
     window.isOpaque = false; window.backgroundColor = .clear; window.contentView = host; window.setContentSize(host.fittingSize)
     host.layoutSubtreeIfNeeded()
+    return host
+}
+func picture(_ host: NSView) -> Picture {
     let size = host.bounds.size
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .calibratedRGB, bytesPerRow: 0, bitsPerPixel: 0)!.retagging(with: .sRGB)!
     rep.size = size; host.cacheDisplay(in: host.bounds, to: rep)
@@ -119,6 +144,7 @@ case "make": // <hero|mood> <period> <end> <fade> <first picture in the round> <
     for c in all { map[c.key] = palette.min { distance($0, c.key) < distance($1, c.key) }! }
     let worst = all.indices.max { nearest[$0] < nearest[$1] }!, off = zip(all, nearest).filter { $0.1 > 12 }.map(\.0.value).reduce(0, +)
     print("\(name): \(loop.count) pictures \(loop[0].width)x\(loop[0].height), \(all.count) colors -> \(palette.count); largest error \(Double(nearest[worst]).squareRoot().rounded()) of 441, visibly off (more than 2 steps per color): \(String(format: "%.4f", 100 * Double(off) / Double(all.map(\.value).reduce(0, +)))) %")
+    try! Data("\(loop[0].width)x\(loop[0].height)".utf8).write(to: URL(fileURLWithPath: folder + "/\(name).size"))
     FileManager.default.createFile(atPath: folder + "/\(name).rgba", contents: nil)
     let file = FileHandle(forWritingAtPath: folder + "/\(name).rgba")!
     for p in loop { var d = p.data
