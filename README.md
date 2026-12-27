@@ -44,14 +44,26 @@ You need a Claude subscription and Claude Code.
 3. Click the **–** in the menu bar, then **Install**. You see exactly what will change before anything does. Click **Install** again to confirm.
 4. Send a message in Claude Code. Your numbers appear after the first answer.
 
+**Open at login** is off by default; the switch is behind the small Jerry in the corner of the popover.
+
 **Why "Open Anyway"?** The app is not notarized by Apple, because that needs a paid developer account. You can check the download against the SHA-256 in the release notes, or build it yourself.
 
 Already have a status line? It keeps working. Jerry passes it the same data and shows its output.
 
+## No numbers?
+
+Jerry only knows what Claude Code tells its status line. If he keeps sleeping:
+
+- **Send a message first.** Claude Code sends the limits after its first answer.
+- **Trust the folder.** Until you accept Claude Code's trust question for a folder, its status line stays blank.
+- **Check your plan.** The limits come only with Claude Pro, Max or Ultra, not with an API key.
+- **Look for another status line.** A project can have its own in `.claude/settings.json`, and that one wins there.
+- **Look for `disableAllHooks`.** It turns the status line off too.
+
 <details>
 <summary><b>Uninstall</b></summary>
 
-1. Click the app in the menu bar, click the small Jerry in the corner, then **Uninstall…**. This removes the `statusLine` entry, or puts your earlier one back. Your other settings stay as they are.
+1. Click the app in the menu bar, click the small Jerry in the corner, then **Uninstall…**. This removes the `statusLine` entry, or puts your earlier one back, and turns off **Open at login**. Your other settings stay as they are.
 2. Click **Quit** and move JerryUsageBar to the Trash.
 3. To remove its data too, delete these folders. The first one contains the backup of your settings.
    - `~/Library/Application Support/JerryUsageBar`

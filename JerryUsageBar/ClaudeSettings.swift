@@ -36,6 +36,12 @@ nonisolated struct ClaudeSettings {
         return object?["command"] as? String
     }
 
+    /// Only for a real `true`. Apple's reader would also take the number 1 for it.
+    var disablesAllHooks: Bool {
+        guard let member = layout.members.last(where: { $0.key == "disableAllHooks" }) else { return false }
+        return bytes[member.value].elementsEqual("true".utf8)
+    }
+
     /// Apple's reader takes the first of two equal keys and Claude Code the last one, so they would disagree.
     var entryHasDoubledKey: Bool {
         let keys = entry.flatMap { JSONLayout([UInt8]($0)) }?.members.map(\.key) ?? []

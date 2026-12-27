@@ -10,6 +10,8 @@ struct UsagePopover: View {
     var mood: Mood?
     /// Nil lets the date decide.
     var isHoliday: Bool?
+    /// Nil lets the settings decide.
+    var fakeHooksAreOff: Bool?
     @State var showsSettings = false
 
     var body: some View {
@@ -42,6 +44,8 @@ struct UsagePopover: View {
         .preferredColorScheme(.dark)
     }
 
+    private var hooksAreOff: Bool { fakeHooksAreOff ?? setup?.hooksAreOff ?? false }
+
     private func showSettings(_ show: Bool) {
         if show { setup?.loginItem?.refresh() } // it can change in System Settings at any time
         withAnimation(.snappy(duration: 0.25)) { showsSettings = show }
@@ -60,6 +64,7 @@ struct UsagePopover: View {
                 limits
                 if let setup, setup.status == .updateAvailable { UpdatePrompt(setup: setup) }
                 if let problem = setup?.problem ?? setup?.blocker { ProblemText(problem: problem) }
+                if hooksAreOff { ProblemText(problem: .hooksAreOff) }
             }
 
             Rectangle()
@@ -75,13 +80,15 @@ struct UsagePopover: View {
     @ViewBuilder private var limits: some View {
         if let setup, setup.needsInstall {
             InstallPrompt(setup: setup)
-        } else if usage.hasNoData, setup?.blocker != nil {
+        } else if usage.hasNoData, setup?.blocker != nil || hooksAreOff {
             EmptyView() // the explanation below says it all
         } else if usage.hasNoData {
             Text("Send a message in Claude Code to get started")
                 .clearOfStars()
                 .font(.system(size: 12))
                 .fixedSize(horizontal: false, vertical: true)
+            Link("No numbers?", destination: URL(string: "https://github.com/stanaioan/jerry-usage-bar#no-numbers")!)
+                .buttonStyle(PanelButtonStyle())
         } else {
             // Not every account has both limits.
             if let session = usage.session { UsageSection(title: "Current session", window: session, now: now) }

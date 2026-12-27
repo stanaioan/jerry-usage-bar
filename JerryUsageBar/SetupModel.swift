@@ -7,6 +7,8 @@ nonisolated enum SetupAction: Sendable { case install, update, uninstall }
 @Observable
 final class SetupModel {
     private(set) var status: SetupStatus
+    /// JerryUsageBar is installed, but a setting keeps Claude Code from running it.
+    private(set) var hooksAreOff = false
     private(set) var isWorking = false
     private(set) var problem: SetupProblem?
     /// What the popover is asking about right now.
@@ -35,7 +37,9 @@ final class SetupModel {
     }
 
     func refresh() {
-        if !isWorking { status = installer.status() }
+        guard !isWorking else { return }
+        status = installer.status()
+        hooksAreOff = !needsInstall && installer.hooksAreOff
     }
 
     func ask(_ action: SetupAction) {

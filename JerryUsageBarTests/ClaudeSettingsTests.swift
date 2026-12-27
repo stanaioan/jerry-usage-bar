@@ -77,6 +77,19 @@ struct ClaudeSettingsTests {
         #expect(one.hasSameOtherSettings(as: try settings(#"{"a": 1, "statusLine": {}, "b": 2}"#)))
     }
 
+    @Test(arguments: [
+        (#"{"disableAllHooks": true}"#, true), ("{\n  \"disableAllHooks\" :\ttrue\n}", true),
+        (#"{"disableAllHooks": false}"#, false),
+        ("{}", false), (#"{"theme": "dark"}"#, false),
+        (#"{"env": {"disableAllHooks": true}, "note": "\"disableAllHooks\": true"}"#, false), // not at the top level
+        (#"{"disableAllHooks": "true"}"#, false), (#"{"disableAllHooks": 1}"#, false), (#"{"disableAllHooks": null}"#, false),
+        (#"{"disableAllHooks": [true]}"#, false),
+        (#"{"disableAllHooks": true, "disableAllHooks": false}"#, false), // Claude Code takes the last one
+    ])
+    func onlyARealTrueDisablesAllHooks(text: String, expected: Bool) throws {
+        #expect(try settings(text).disablesAllHooks == expected)
+    }
+
     @Test func sameEntryInAnotherStyle() throws {
         let one = try settings(#"{"statusLine": {"type": "command", "command": "a/b"}}"#)
         #expect(one.hasSameEntry(as: try settings("{\"x\": 1, \"statusLine\": {\n  \"command\": \"a\\/b\",\n  \"type\": \"command\"}}")))

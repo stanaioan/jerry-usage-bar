@@ -8,6 +8,7 @@ enum FakeState: String, CaseIterable, Identifiable {
     case weekMissing = "Week missing"
     case sessionMissing = "Session missing"
     case noData = "No data yet"
+    case hooksOff = "Hooks off"
 
     var id: Self { self }
 
@@ -18,7 +19,7 @@ enum FakeState: String, CaseIterable, Identifiable {
         let weekReset = now + 3 * day + 4 * hour
 
         switch self {
-        case .normal:
+        case .normal, .hooksOff:
             return UsageSnapshot(
                 session: UsageWindow(percent: 49, resetsAt: sessionReset),
                 week: UsageWindow(percent: 8, resetsAt: weekReset),
@@ -56,7 +57,8 @@ struct DebugPopover: View {
     @State private var isHoliday: Bool?
 
     var body: some View {
-        UsagePopover(usage: usage, now: now, setup: fake == nil ? setup : nil, mood: mood, isHoliday: isHoliday)
+        UsagePopover(usage: usage, now: now, setup: fake == nil ? setup : nil, mood: mood, isHoliday: isHoliday,
+                     fakeHooksAreOff: fake.map { $0 == .hooksOff })
             // On top of the footer's empty middle, so the size is the same as in Release.
             .overlay(alignment: .bottomTrailing) {
                 Menu {

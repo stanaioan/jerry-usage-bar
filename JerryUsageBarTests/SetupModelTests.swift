@@ -60,6 +60,26 @@ struct SetupModelTests {
         #expect(try Data(contentsOf: home.installer.script) == TemporaryHome.newScript)
     }
 
+    /// The app calls start() again whenever the popover opens.
+    @Test func disabledHooksAreNoticedAndLeftAlone() async throws {
+        let home = try TemporaryHome(settings: #"{"disableAllHooks": true}"#)
+        let setup = SetupModel(installer: home.installer)
+        await setup.start()
+        #expect(setup.needsInstall && !setup.hooksAreOff) // nothing of ours to run yet
+        setup.ask(.install)
+        await setup.confirm()
+        #expect(setup.status == .installed && setup.hooksAreOff)
+
+        let on = try #require(home.settings)
+        #expect(on.contains(#""disableAllHooks": true"#))
+        try home.write(on.replacingOccurrences(of: "true", with: "false"))
+        await setup.start()
+        #expect(!setup.hooksAreOff)
+        try home.write(on)
+        await setup.start()
+        #expect(setup.hooksAreOff && home.settings == on)
+    }
+
     @Test func problemsAreShown() async throws {
         let home = try TemporaryHome()
         let setup = SetupModel(installer: home.installer)

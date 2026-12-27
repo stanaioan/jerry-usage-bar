@@ -19,7 +19,7 @@ nonisolated enum SetupStatus: Equatable, Sendable {
 nonisolated enum SetupProblem: Error, Equatable, Sendable {
     case claudeFolderMissing, notJSON, isLink, notAFile, cannotRead, cannotWrite
     case cannotWriteFolder, scriptDoesNotRun, changedMeanwhile, changedAfterwards
-    case notOurs, savedEntryBroken, hasHardLink, doubledKey, onlyEntryUpdated, loginItemStays
+    case notOurs, savedEntryBroken, hasHardLink, doubledKey, onlyEntryUpdated, loginItemStays, hooksAreOff
     /// With the name of the file in JerryUsageBar's folder that holds the other version.
     case olderVersionKept(String), restoreFailed(String)
 
@@ -41,6 +41,7 @@ nonisolated enum SetupProblem: Error, Equatable, Sendable {
         case .doubledKey: "The statusLine entry in ~/.claude/settings.json has the same key twice, so JerryUsageBar did not change it. Please remove one of them first."
         case .onlyEntryUpdated: "The statusLine entry was updated, but the new script could not be put in place. JerryUsageBar tries again the next time it starts."
         case .loginItemStays: "The status line is removed, but macOS still has JerryUsageBar in its login items. Please remove it in System Settings > General > Login Items."
+        case .hooksAreOff: "Claude Code's disableAllHooks setting is on, so Jerry gets no new numbers. Remove it from ~/.claude/settings.json to bring him back."
         case .olderVersionKept(let name): "~/.claude/settings.json was changed several times at the same moment. The newest version is in place. An earlier one is \(name) in ~/Library/Application Support/JerryUsageBar, in case something is missing."
         case .restoreFailed(let name): "~/.claude/settings.json was changed at the same moment, and JerryUsageBar could not put that version back. It is \(name) in ~/Library/Application Support/JerryUsageBar."
         }
@@ -91,6 +92,9 @@ nonisolated struct StatusLineInstaller: Sendable {
             return .unavailable(error as? SetupProblem ?? .cannotRead)
         }
     }
+
+    /// Claude Code then runs no status line either. JerryUsageBar never changes that setting.
+    var hooksAreOff: Bool { (try? load())?.settings.disablesAllHooks ?? false }
 
     private enum Style { case throughShell, direct }
 
