@@ -6,6 +6,7 @@ enum FakeState: String, CaseIterable, Identifiable {
     case normal = "Normal"
     case high = "High"
     case weekMissing = "Week missing"
+    case sessionMissing = "Session missing"
     case noData = "No data yet"
 
     var id: Self { self }
@@ -30,6 +31,10 @@ enum FakeState: String, CaseIterable, Identifiable {
         case .weekMissing:
             return UsageSnapshot(
                 session: UsageWindow(percent: 49, resetsAt: sessionReset),
+                updatedAt: updated)
+        case .sessionMissing:
+            return UsageSnapshot(
+                week: UsageWindow(percent: 8, resetsAt: weekReset),
                 updatedAt: updated)
         case .noData:
             return UsageSnapshot()

@@ -32,6 +32,7 @@ struct UsagePopover: View {
         }
         // The popover is only hidden when it closes, so put the card away for next time.
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
+            guard NSApp.keyWindow == nil else { return } // only a menu in the popover has closed
             showsSettings = false
             if setup?.isWorking == false { setup?.cancel() }
         }
@@ -81,8 +82,9 @@ struct UsagePopover: View {
                 .font(.system(size: 12))
                 .fixedSize(horizontal: false, vertical: true)
         } else {
-            UsageSection(title: "Current session", window: usage.session, now: now)
-            UsageSection(title: "Current week", window: usage.week, now: now)
+            // Not every account has both limits.
+            if let session = usage.session { UsageSection(title: "Current session", window: session, now: now) }
+            if let week = usage.week { UsageSection(title: "Current week", window: week, now: now) }
         }
     }
 
@@ -106,11 +108,11 @@ struct UsagePopover: View {
 /// One limit: a single line of text with a full-width bar under it.
 private struct UsageSection: View {
     let title: String
-    let window: UsageWindow?
+    let window: UsageWindow
     let now: Date
 
     /// False after the reset time, until new data arrives.
-    private var isKnown: Bool { window?.hasReset(at: now) == false }
+    private var isKnown: Bool { !window.hasReset(at: now) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -119,31 +121,24 @@ private struct UsageSection: View {
                     .clearOfStars()
                     .font(.system(size: 13, weight: .semibold))
 
-                if let window {
-                    Text(UsageText.resets(at: window.resetsAt, now: now))
+                Text(UsageText.resets(at: window.resetsAt, now: now))
+                    .clearOfStars()
+                    .foregroundStyle(Theme.secondaryText)
+                Spacer()
+                if isKnown, window.isAlmostOut {
+                    Text("Almost out")
+                        .fontWeight(.semibold)
                         .clearOfStars()
-                        .foregroundStyle(Theme.secondaryText)
-                    Spacer()
-                    if isKnown, window.isAlmostOut {
-                        Text("Almost out")
-                            .fontWeight(.semibold)
-                            .clearOfStars()
-                            .foregroundStyle(Theme.almostOut)
-                    }
-                    Text(isKnown ? "\(window.percent)% used" : "–")
-                        .clearOfStars()
-                } else {
-                    Spacer()
-                    Text("No data yet")
-                        .clearOfStars()
-                        .foregroundStyle(Theme.secondaryText)
+                        .foregroundStyle(Theme.almostOut)
                 }
+                Text(isKnown ? "\(window.percent)% used" : "–")
+                    .clearOfStars()
             }
             .font(.system(size: 12))
             .monospacedDigit()
 
             // No bar without a known number: an empty one would look like 0%.
-            if let window, isKnown {
+            if isKnown {
                 UsageBar(title: title, window: window)
             }
         }

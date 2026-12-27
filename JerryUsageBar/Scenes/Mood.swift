@@ -15,20 +15,18 @@ enum Mood: String, CaseIterable, Identifiable {
 
     var id: Self { self }
 
-    /// The higher of session and week decides.
+    /// The closest limit decides.
     init(usage: UsageSnapshot, now: Date) {
-        let windows = [usage.session, usage.week].compactMap { $0 }
-        // After its reset the old percentage of a limit is no longer true.
-        let highest = windows.filter { !$0.hasReset(at: now) }.map(\.percent).max()
+        let closest = usage.closestLimit(at: now)?.window
 
-        if windows.isEmpty {
+        if usage.hasNoData {
             self = .asleep
-        } else if windows.contains(where: { !$0.hasReset(at: now) && $0.isAlmostOut }) {
+        } else if let closest, closest.isAlmostOut {
             self = .empty // also when the other limit has just reset
-        } else if windows.contains(where: { $0.hasReset(at: now) }) {
+        } else if [usage.session, usage.week].contains(where: { $0?.hasReset(at: now) == true }) {
             self = .refueled
         } else {
-            self = (highest ?? 0) >= 50 ? .busy : .calm
+            self = (closest?.percent ?? 0) >= 50 ? .busy : .calm
         }
     }
 }

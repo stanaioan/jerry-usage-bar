@@ -25,16 +25,16 @@ struct UsageTextTests {
     }
 
     @Test func menuBarShowsPercentageUntilTheReset() {
-        let session = UsageWindow(percent: 42, resetsAt: now + 1)
-        #expect(UsageText.menuBar(session: session, now: now) == "42%")
-        #expect(UsageText.menuBar(session: nil, now: now) == "–")
+        let usage = UsageSnapshot(session: UsageWindow(percent: 42, resetsAt: now + 1))
+        #expect(UsageText.menuBar(usage, setting: .session, now: now) == "42%")
+        #expect(UsageText.menuBar(UsageSnapshot(), setting: .session, now: now) == "–")
     }
 
     @Test(arguments: [0.0, 1, 86_400])
     func passedResetTimeNeverShowsANumber(secondsAgo: Double) {
         let session = UsageWindow(percent: 42, resetsAt: now - secondsAgo)
         #expect(session.hasReset(at: now))
-        #expect(UsageText.menuBar(session: session, now: now) == "–")
+        #expect(UsageText.menuBar(UsageSnapshot(session: session), setting: .session, now: now) == "–")
         #expect(UsageText.resets(at: session.resetsAt, now: now) == "Reset, waiting for new data")
     }
 }

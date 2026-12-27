@@ -11,7 +11,7 @@ import SwiftUI
 struct JerryUsageBarApp: App {
     @State private var store: UsageStore
     @State private var setup: SetupModel
-    @AppStorage(SettingsKey.showsPercentage) private var showsPercentage = true
+    @AppStorage(MenuBarSetting.key) private var menuBar = MenuBarSetting.initial()
     #if DEBUG
     @State private var fake: FakeState?
     #endif
@@ -57,7 +57,7 @@ struct JerryUsageBarApp: App {
                 Task { await setup.start() }
             }
         } label: {
-            MenuBarLabel(session: usage.session, now: store.now, showsPercentage: showsPercentage)
+            MenuBarLabel(usage: usage, now: store.now, setting: menuBar)
         }
         .menuBarExtraStyle(.window)
     }

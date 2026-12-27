@@ -1,23 +1,23 @@
 import SwiftUI
 
-enum SettingsKey {
-    static let showsPercentage = "showsPercentageInMenuBar"
-}
-
 /// The mini settings menu that opens above Jerry.
 struct SettingsCard: View {
     /// Nil when there is nothing of JerryUsageBar's to uninstall.
     var uninstall: (() -> Void)?
 
     // Saved by macOS, so the choice is still there after a restart.
-    @AppStorage(SettingsKey.showsPercentage) private var showsPercentage = true
+    @AppStorage(MenuBarSetting.key) private var menuBar = MenuBarSetting.initial()
 
     var body: some View {
         HStack(spacing: 12) {
-            Toggle("Show percentage in menu bar", isOn: $showsPercentage)
-                .toggleStyle(.switch)
-                .controlSize(.mini)
-                .tint(Theme.bar)
+            Picker("Menu bar", selection: $menuBar) {
+                Text("Closest limit").tag(MenuBarSetting.closest)
+                Text("Session").tag(MenuBarSetting.session)
+                Text("Week").tag(MenuBarSetting.week)
+                Text("Jerry only").tag(MenuBarSetting.jerryOnly)
+            }
+            .pickerStyle(.menu)
+            .controlSize(.small)
 
             if let uninstall {
                 Rectangle()

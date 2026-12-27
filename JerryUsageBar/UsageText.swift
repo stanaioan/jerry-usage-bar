@@ -5,9 +5,19 @@ enum UsageText {
     static let waitingForNewData = "Reset, waiting for new data"
 
     /// "49%", or "–" when the percentage is not known.
-    static func menuBar(session: UsageWindow?, now: Date) -> String {
-        guard let session, !session.hasReset(at: now) else { return "–" }
-        return "\(session.percent)%"
+    static func menuBar(_ usage: UsageSnapshot, setting: MenuBarSetting, now: Date) -> String {
+        usage.chosen(by: setting).closestLimit(at: now).map { "\($0.window.percent)%" } ?? "–"
+    }
+
+    /// What VoiceOver says: "JerryUsageBar, week 49% used".
+    static func spokenMenuBar(_ usage: UsageSnapshot, setting: MenuBarSetting, now: Date) -> String {
+        let usage = usage.chosen(by: setting)
+        if let limit = usage.closestLimit(at: now) {
+            return "JerryUsageBar, \(limit.name) \(limit.window.percent)% used"
+        }
+        if usage.hasNoData { return "JerryUsageBar, no data yet" }
+        let reset = [usage.session.map { _ in "session" }, usage.week.map { _ in "week" }].compactMap { $0 }
+        return "JerryUsageBar, \(reset.joined(separator: " and ")) reset, waiting for new data"
     }
 
     /// "Resets in 2h 15m", or "Resets in 3d 4h" when more than 24 hours are left.

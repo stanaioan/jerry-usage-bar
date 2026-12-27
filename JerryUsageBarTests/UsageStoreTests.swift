@@ -119,6 +119,17 @@ final class UsageStoreTests {
         }
     }
 
+    /// Some accounts have no session limit at all.
+    @Test func aFileWithOnlyTheWeekShowsTheWeek() async throws {
+        try makeFolder()
+        try save(#"{"rate_limits": {"seven_day": {"used_percentage": 30, "resets_at": \#(Date.now.timeIntervalSince1970 + 3600)}}}"#)
+        try await withStore { store in
+            #expect(store.usage.session == nil)
+            #expect(UsageText.menuBar(store.usage, setting: .closest, now: store.now) == "30%")
+            #expect(Mood(usage: store.usage, now: store.now) == .calm)
+        }
+    }
+
     @Test func updatedTimeIsTheFileDate() async throws {
         try makeFolder()
         try save(sample(33))
@@ -133,8 +144,8 @@ final class UsageStoreTests {
         try makeFolder()
         try save(sample(33, resetsIn: 1))
         try await withStore { store in
-            #expect(UsageText.menuBar(session: store.usage.session, now: store.now) == "33%")
-            #expect(await soon { UsageText.menuBar(session: store.usage.session, now: store.now) == "–" })
+            #expect(UsageText.menuBar(store.usage, setting: .closest, now: store.now) == "33%")
+            #expect(await soon { UsageText.menuBar(store.usage, setting: .closest, now: store.now) == "–" })
         }
     }
 }

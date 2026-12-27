@@ -1,29 +1,22 @@
 import SwiftUI
 
-/// What sits in the menu bar: the session percentage, or a winking Jerry
-/// when the percentage is turned off in the settings.
+/// What sits in the menu bar: one percentage, or a winking Jerry. The setting decides.
 struct MenuBarLabel: View {
-    let session: UsageWindow?
+    let usage: UsageSnapshot
     let now: Date
-    let showsPercentage: Bool
+    let setting: MenuBarSetting
 
     var body: some View {
         Group {
-            if showsPercentage {
-                // No color is set, so macOS uses the standard menu bar color.
-                Text(UsageText.menuBar(session: session, now: now))
-            } else {
+            if setting == .jerryOnly {
                 Image(nsImage: Self.winkingJerry)
+            } else {
+                // No color is set, so macOS uses the standard menu bar color.
+                Text(UsageText.menuBar(usage, setting: setting, now: now))
             }
         }
         // All in the label: the menu bar does not pass on a separate value.
-        .accessibilityLabel(spokenText)
-    }
-
-    private var spokenText: String {
-        guard let session else { return "JerryUsageBar, no session data" }
-        if session.hasReset(at: now) { return "JerryUsageBar, session reset, waiting for new data" }
-        return "JerryUsageBar, session \(session.percent)% used"
+        .accessibilityLabel(UsageText.spokenMenuBar(usage, setting: setting, now: now))
     }
 
     /// The menu bar only accepts text and images, so Jerry is turned into a picture once.
