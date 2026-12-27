@@ -19,7 +19,7 @@ nonisolated enum SetupStatus: Equatable, Sendable {
 nonisolated enum SetupProblem: Error, Equatable, Sendable {
     case claudeFolderMissing, notJSON, isLink, notAFile, cannotRead, cannotWrite
     case cannotWriteFolder, scriptDoesNotRun, changedMeanwhile, changedAfterwards
-    case notOurs, savedEntryBroken, hasHardLink, doubledKey, onlyEntryUpdated
+    case notOurs, savedEntryBroken, hasHardLink, doubledKey, onlyEntryUpdated, loginItemStays
     /// With the name of the file in JerryUsageBar's folder that holds the other version.
     case olderVersionKept(String), restoreFailed(String)
 
@@ -33,13 +33,14 @@ nonisolated enum SetupProblem: Error, Equatable, Sendable {
         case .cannotWrite: "JerryUsageBar could not write ~/.claude/settings.json. Nothing in it was changed."
         case .cannotWriteFolder: "JerryUsageBar could not write to its own folder. Your settings were not changed."
         case .scriptDoesNotRun: "The status line script did not run on this Mac. Your settings were not changed."
-        case .changedMeanwhile: "The settings changed at the same moment, so JerryUsageBar changed nothing. Please try again."
+        case .changedMeanwhile: "The settings changed at the same moment, so JerryUsageBar left them as they are. Please try again."
         case .changedAfterwards: "Something else changed or removed ~/.claude/settings.json right after JerryUsageBar wrote it. JerryUsageBar left it that way, so its own change is not in place. Please try again."
         case .notOurs: "The statusLine entry is no longer JerryUsageBar's, so it was left alone."
-        case .savedEntryBroken: "JerryUsageBar's copy of your earlier status line is damaged, so nothing was changed."
+        case .savedEntryBroken: "JerryUsageBar's copy of your earlier status line is damaged, so your settings were not changed."
         case .hasHardLink: "~/.claude/settings.json has a second name somewhere else (a hard link), so JerryUsageBar did not change it."
         case .doubledKey: "The statusLine entry in ~/.claude/settings.json has the same key twice, so JerryUsageBar did not change it. Please remove one of them first."
         case .onlyEntryUpdated: "The statusLine entry was updated, but the new script could not be put in place. JerryUsageBar tries again the next time it starts."
+        case .loginItemStays: "The status line is removed, but macOS still has JerryUsageBar in its login items. Please remove it in System Settings > General > Login Items."
         case .olderVersionKept(let name): "~/.claude/settings.json was changed several times at the same moment. The newest version is in place. An earlier one is \(name) in ~/Library/Application Support/JerryUsageBar, in case something is missing."
         case .restoreFailed(let name): "~/.claude/settings.json was changed at the same moment, and JerryUsageBar could not put that version back. It is \(name) in ~/Library/Application Support/JerryUsageBar."
         }

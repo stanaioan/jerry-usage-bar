@@ -117,13 +117,14 @@ struct SetupConfirmation: View {
                 backup,
             ]
         case .uninstall:
+            let opensAtLogin = setup.loginItem.map { $0.isOn || $0.needsApproval } ?? false
             return [
                 setup.hasEarlierStatusLine
                     ? "Puts your earlier statusLine entry back in ~/.claude/settings.json."
                     : "Removes JerryUsageBar's statusLine entry from ~/.claude/settings.json.",
                 "Keeps all other settings as they are now.",
                 "JerryUsageBar stops getting new numbers. Its script and the backup stay in ~/Library/Application Support/JerryUsageBar.",
-            ]
+            ] + (opensAtLogin ? ["Removes JerryUsageBar from the apps that open at login."] : [])
         }
     }
 

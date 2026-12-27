@@ -12,10 +12,13 @@ final class SetupModel {
     /// What the popover is asking about right now.
     private(set) var question: SetupAction?
 
+    /// Nil only in tests that do not need it.
+    let loginItem: LoginItem?
     @ObservationIgnored private let installer: StatusLineInstaller
 
-    init(installer: StatusLineInstaller) {
+    init(installer: StatusLineInstaller, loginItem: LoginItem? = nil) {
         self.installer = installer
+        self.loginItem = loginItem
         status = installer.status()
     }
 
@@ -53,6 +56,11 @@ final class SetupModel {
             case .update: try $0.update()
             case .uninstall: try $0.uninstall()
             }
+        }
+        // Also when the status line could not be removed, so that nothing is left behind.
+        if action == .uninstall, let loginItem {
+            loginItem.turn(on: false)
+            if loginItem.problem != nil, problem == nil { problem = .loginItemStays }
         }
         question = nil
     }

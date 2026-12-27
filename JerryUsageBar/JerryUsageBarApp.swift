@@ -5,7 +5,11 @@
 //  Created by Stana ioan on 21/12/2026.
 //
 
+import ServiceManagement
 import SwiftUI
+
+/// The real login item. Not part of the tests, so they cannot register it.
+extension SMAppService: LoginItemService {}
 
 @main
 struct JerryUsageBarApp: App {
@@ -21,7 +25,7 @@ struct JerryUsageBarApp: App {
         let installer = StatusLineInstaller(
             home: UsageReader.realHome,
             bundledScript: script.flatMap { try? Data(contentsOf: $0) } ?? Data())
-        let setup = SetupModel(installer: installer)
+        let setup = SetupModel(installer: installer, loginItem: LoginItem(service: SMAppService.mainApp))
         Task { await setup.start() }
         _setup = State(initialValue: setup)
 

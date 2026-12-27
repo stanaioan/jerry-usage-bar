@@ -24,7 +24,7 @@ struct UsagePopover: View {
         .onTapGesture { showSettings(false) } // a click next to the card closes it
         .overlay(alignment: .bottomTrailing) {
             if showsSettings {
-                SettingsCard(uninstall: setup?.canUninstall == true ? { askToUninstall() } : nil)
+                SettingsCard(loginItem: setup?.loginItem, uninstall: setup?.canUninstall == true ? { askToUninstall() } : nil)
                     .padding(.trailing, 16)
                     .padding(.bottom, 45) // just above Jerry
                     .transition(.scale(scale: 0.6, anchor: .bottomTrailing).combined(with: .opacity))
@@ -43,6 +43,7 @@ struct UsagePopover: View {
     }
 
     private func showSettings(_ show: Bool) {
+        if show { setup?.loginItem?.refresh() } // it can change in System Settings at any time
         withAnimation(.snappy(duration: 0.25)) { showsSettings = show }
     }
 
