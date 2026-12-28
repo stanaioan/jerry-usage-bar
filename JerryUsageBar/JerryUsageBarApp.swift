@@ -61,7 +61,7 @@ struct JerryUsageBarApp: App {
                 Task { await setup.start() }
             }
         } label: {
-            MenuBarLabel(usage: usage, now: store.now, setting: menuBar)
+            MenuBarLabel(usage: usage, now: store.now, setting: setup.menuBar(menuBar, usage: usage))
         }
         .menuBarExtraStyle(.window)
     }

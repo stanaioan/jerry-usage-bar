@@ -30,6 +30,12 @@ final class SetupModel {
     var blocker: SetupProblem? { if case .unavailable(let problem) = status { problem } else { nil } }
     var hasEarlierStatusLine: Bool { installer.hasSavedEntry }
 
+    /// The menu bar setting that counts now. Nil until the status line is installed: then Jerry shows that the app is open.
+    /// When settings.json cannot be used, only numbers tell that it was installed.
+    func menuBar(_ chosen: MenuBarSetting, usage: UsageSnapshot) -> MenuBarSetting? {
+        needsInstall || (blocker != nil && usage.hasNoData) ? nil : chosen
+    }
+
     /// Looks again and replaces an older or missing script. That stays within JerryUsageBar's own folder, so it does not ask.
     func start() async {
         refresh()

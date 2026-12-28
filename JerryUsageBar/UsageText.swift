@@ -9,8 +9,9 @@ enum UsageText {
         usage.chosen(by: setting).closestLimit(at: now).map { "\($0.window.percent)%" } ?? "–"
     }
 
-    /// What VoiceOver says: "JerryUsageBar, week 49% used".
-    static func spokenMenuBar(_ usage: UsageSnapshot, setting: MenuBarSetting, now: Date) -> String {
+    /// What VoiceOver says: "JerryUsageBar, week 49% used". The setting is nil until the status line is installed.
+    static func spokenMenuBar(_ usage: UsageSnapshot, setting: MenuBarSetting?, now: Date) -> String {
+        guard let setting else { return "JerryUsageBar, not connected to Claude Code yet" }
         let usage = usage.chosen(by: setting)
         if let limit = usage.closestLimit(at: now) {
             return "JerryUsageBar, \(limit.name) \(limit.window.percent)% used"

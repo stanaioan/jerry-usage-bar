@@ -50,7 +50,7 @@ You need a Claude subscription and Claude Code.
 
 1. Download the DMG from [Releases](../../releases) and drag JerryUsageBar to Applications.
 2. Open it. macOS blocks it the first time: close the warning, go to **System Settings > Privacy & Security** and click **Open Anyway**.
-3. Click the **–** in the menu bar, then **Install**. You see exactly what will change before anything does. Click **Install** again to confirm.
+3. Click **Jerry** in the menu bar, then **Install**. You see exactly what will change before anything does. Click **Install** again to confirm.
 4. Send a message in Claude Code. Your numbers appear after the first answer.
 
 **Settings** are behind the small Jerry in the corner of the popover. Choose what the menu bar shows: the limit closest to running out, the session, the week or only Jerry. **Open at login** is there too, off by default.

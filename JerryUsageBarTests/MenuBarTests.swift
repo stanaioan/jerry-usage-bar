@@ -75,6 +75,63 @@ struct MenuBarTests {
         }
     }
 
+    // MARK: - Before and after Install
+
+    /// Jerry's picture, whatever the setting says.
+    private func showsOnlyJerry(_ setup: SetupModel, _ usage: UsageSnapshot) -> Bool {
+        MenuBarSetting.allCases.allSatisfy { choice in
+            let setting = setup.menuBar(choice, usage: usage)
+            return setting == nil && UsageText.spokenMenuBar(usage, setting: setting, now: now) == "JerryUsageBar, not connected to Claude Code yet"
+        }
+    }
+
+    private func followsTheSetting(_ setup: SetupModel, _ usage: UsageSnapshot) -> Bool {
+        MenuBarSetting.allCases.allSatisfy { setup.menuBar($0, usage: usage) == $0 }
+    }
+
+    private var numbers: UsageSnapshot { UsageSnapshot(session: known(49), week: known(8)) }
+
+    @Test func notInstalled() throws {
+        for settings in [nil, TemporaryHome.sample, "{\"statusLine\": \(TemporaryHome.otherEntry)}"] {
+            let home = try TemporaryHome(settings: settings)
+            #expect(showsOnlyJerry(SetupModel(installer: home.installer), UsageSnapshot()))
+            #expect(home.settings == settings)
+        }
+    }
+
+    @Test func installedWithoutNumbers() throws {
+        let home = try TemporaryHome()
+        try home.installer.install()
+        #expect(followsTheSetting(SetupModel(installer: home.installer), UsageSnapshot()))
+    }
+
+    @Test func installedWithNumbers() throws {
+        let home = try TemporaryHome()
+        try home.installer.install()
+        #expect(followsTheSetting(SetupModel(installer: home.installer), numbers))
+    }
+
+    @Test func afterAnUninstall() async throws {
+        let home = try TemporaryHome()
+        let setup = SetupModel(installer: home.installer)
+        setup.ask(.install)
+        await setup.confirm()
+        #expect(followsTheSetting(setup, numbers))
+        setup.ask(.uninstall)
+        await setup.confirm()
+        #expect(showsOnlyJerry(setup, numbers)) // the old numbers do not come back
+        #expect(home.settings == TemporaryHome.sample)
+    }
+
+    /// Without a .claude folder there is nothing to install into yet. Numbers mean that it worked before.
+    @Test func settingsThatCannotBeUsed() throws {
+        let home = try TemporaryHome(settings: nil, claudeFolder: false)
+        let setup = SetupModel(installer: home.installer)
+        #expect(setup.status == .unavailable(.claudeFolderMissing))
+        #expect(showsOnlyJerry(setup, UsageSnapshot()) && followsTheSetting(setup, numbers))
+        #expect(home.settings == nil)
+    }
+
     // MARK: - The setting after an update
 
     /// Settings in a made-up place, never the real ones.
